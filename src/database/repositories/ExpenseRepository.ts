@@ -1,0 +1,130 @@
+import { getDatabase } from '@database/sqlite';
+import type { Expense } from '@features/expenses/types';
+
+type ExpenseRow = {
+  id: number;
+  date: string;
+  description: string;
+  amount: number;
+  category_id: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CreateExpenseInput = {
+  date: string;
+  description: string;
+  amount: number;
+  categoryId?: number;
+};
+
+export type UpdateExpenseInput = {
+  id: number;
+  date: string;
+  description: string;
+  amount: number;
+  categoryId?: number;
+};
+
+export const ExpenseRepository = {
+  async create(input: CreateExpenseInput): Promise<Expense> {
+    const database = await getDatabase();
+    const now = new Date().toISOString();
+    const result = await database.runAsync(
+      `
+        INSERT INTO expenses (
+          date,
+          description,
+          amount,
+          category_id,
+          created_at,
+          updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?);
+      `,
+      [
+        input.date,
+        input.description,
+        input.amount,
+        input.categoryId ?? null,
+        now,
+        now,
+      ],
+    );
+
+    return {
+      id: result.lastInsertRowId,
+      date: input.date,
+      description: input.description,
+      amount: input.amount,
+      categoryId: input.categoryId,
+      createdAt: now,
+      updatedAt: now,
+    };
+  },
+
+  async findByMonth(month: string): Promise<Expense[]> {
+    const database = await getDatabase();
+    const rows = await database.getAllAsync<ExpenseRow>(
+      `
+        SELECT
+          id,
+          date,
+          description,
+          amount,
+          category_id,
+          created_at,
+          updated_at
+        FROM expenses
+        WHERE strftime('%Y-%m', date) = ?
+        ORDER BY date DESC, id DESC;
+      `,
+      [month],
+    );
+
+    return rows.map(mapExpenseRow);
+  },
+
+  async update(input: UpdateExpenseInput): Promise<void> {
+    const database = await getDatabase();
+
+    await database.runAsync(
+      `
+        UPDATE expenses
+        SET
+          date = ?,
+          description = ?,
+          amount = ?,
+          category_id = ?,
+          updated_at = ?
+        WHERE id = ?;
+      `,
+      [
+        input.date,
+        input.description,
+        input.amount,
+        input.categoryId ?? null,
+        new Date().toISOString(),
+        input.id,
+      ],
+    );
+  },
+
+  async remove(id: number): Promise<void> {
+    const database = await getDatabase();
+
+    await database.runAsync('DELETE FROM expenses WHERE id = ?;', [id]);
+  },
+};
+
+function mapExpenseRow(row: ExpenseRow): Expense {
+  return {
+    id: row.id,
+    date: row.date,
+    description: row.description,
+    amount: row.amount,
+    categoryId: row.category_id ?? undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
