@@ -1,10 +1,10 @@
-import { AppProviders } from '@app/AppProviders';
-import { ExpensesScreen } from '@features/expenses/ExpensesScreen';
+import { AppNavigator } from '@app/navigation/AppNavigator';
+import { AppProviders } from '@app/providers/AppProviders';
 
 export default function App() {
   return (
     <AppProviders>
-      <ExpensesScreen />
+      <AppNavigator />
     </AppProviders>
   );
 }

@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { appTheme } from './theme';
+import { appTheme } from '@app/theme';
 
 export function AppProviders({ children }: PropsWithChildren) {
   return (

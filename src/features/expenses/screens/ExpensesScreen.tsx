@@ -1,8 +1,13 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Text, useTheme } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export function ExpensesScreen() {
+import type { RootStackParamList } from '@app/navigation/AppNavigator';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Expenses'>;
+
+export function ExpensesScreen({ navigation }: Props) {
   const theme = useTheme();
 
   return (
@@ -40,9 +45,20 @@ export function ExpensesScreen() {
           </Card.Content>
         </Card>
 
-        <Button mode="contained" disabled>
-          Agregar gasto
-        </Button>
+        <View style={styles.actions}>
+          <Button
+            mode="contained"
+            onPress={() => navigation.navigate('ExpenseForm')}
+          >
+            Agregar gasto
+          </Button>
+          <Button mode="outlined" onPress={() => navigation.navigate('History')}>
+            Ver historico
+          </Button>
+          <Button mode="outlined" onPress={() => navigation.navigate('Export')}>
+            Exportar
+          </Button>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -71,5 +87,8 @@ const styles = StyleSheet.create({
   },
   summaryContent: {
     gap: 8,
+  },
+  actions: {
+    gap: 12,
   },
 });

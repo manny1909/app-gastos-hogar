@@ -11,6 +11,8 @@ module.exports = function (api) {
           alias: {
             '@app': './src/app',
             '@features': './src/features',
+            '@shared': './src/shared',
+            '@database': './src/database',
           },
           extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
         },
