@@ -9,6 +9,7 @@ type ExpenseRow = {
   category_id: number | null;
   created_at: string;
   updated_at: string;
+  category_name: string | null;
 };
 
 export type CreateExpenseInput = {
@@ -24,6 +25,10 @@ export type UpdateExpenseInput = {
   description: string;
   amount: number;
   categoryId?: number;
+};
+
+export type ExpenseWithCategory = Expense & {
+  categoryName?: string;
 };
 
 export const ExpenseRepository = {
@@ -115,6 +120,51 @@ export const ExpenseRepository = {
 
     await database.runAsync('DELETE FROM expenses WHERE id = ?;', [id]);
   },
+
+  async findAll(): Promise<ExpenseWithCategory[]> {
+    const database = await getDatabase();
+    const rows = await database.getAllAsync<ExpenseRow>(
+      `
+        SELECT
+          e.id,
+          e.date,
+          e.description,
+          e.amount,
+          e.category_id,
+          e.created_at,
+          e.updated_at,
+          c.name AS category_name
+        FROM expenses e
+        LEFT JOIN categories c ON c.id = e.category_id
+        ORDER BY e.date DESC, e.id DESC;
+      `,
+    );
+
+    return rows.map(mapExpenseWithCategoryRow);
+  },
+
+  async findById(id: number): Promise<ExpenseWithCategory | null> {
+    const database = await getDatabase();
+    const row = await database.getFirstAsync<ExpenseRow>(
+      `
+        SELECT
+          e.id,
+          e.date,
+          e.description,
+          e.amount,
+          e.category_id,
+          e.created_at,
+          e.updated_at,
+          c.name AS category_name
+        FROM expenses e
+        LEFT JOIN categories c ON c.id = e.category_id
+        WHERE e.id = ?;
+      `,
+      [id],
+    );
+
+    return row ? mapExpenseWithCategoryRow(row) : null;
+  },
 };
 
 function mapExpenseRow(row: ExpenseRow): Expense {
@@ -126,5 +176,12 @@ function mapExpenseRow(row: ExpenseRow): Expense {
     categoryId: row.category_id ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+function mapExpenseWithCategoryRow(row: ExpenseRow): ExpenseWithCategory {
+  return {
+    ...mapExpenseRow(row),
+    categoryName: row.category_name ?? undefined,
   };
 }

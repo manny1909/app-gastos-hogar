@@ -10,7 +10,7 @@ import {
 
 export type RootStackParamList = {
   Expenses: undefined;
-  ExpenseForm: undefined;
+  ExpenseForm: { expenseId?: number } | undefined;
   History: undefined;
   Export: undefined;
 };
