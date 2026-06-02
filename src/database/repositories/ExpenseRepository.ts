@@ -1,5 +1,5 @@
 import { getDatabase } from '@database/sqlite';
-import type { Expense } from '@features/expenses/types';
+import type { Expense, MonthlySummary } from '@features/expenses/types';
 
 type ExpenseRow = {
   id: number;
@@ -164,6 +164,27 @@ export const ExpenseRepository = {
     );
 
     return row ? mapExpenseWithCategoryRow(row) : null;
+  },
+
+  async getMonthlySummaries(): Promise<MonthlySummary[]> {
+    const database = await getDatabase();
+    const rows = await database.getAllAsync<{
+      month: string;
+      total: number;
+      count: number;
+    }>(
+      `
+        SELECT
+          strftime('%Y-%m', date) AS month,
+          SUM(amount) AS total,
+          COUNT(*) AS count
+        FROM expenses
+        GROUP BY strftime('%Y-%m', date)
+        ORDER BY month DESC;
+      `,
+    );
+
+    return rows;
   },
 };
 

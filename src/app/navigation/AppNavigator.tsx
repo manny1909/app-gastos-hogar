@@ -6,12 +6,14 @@ import {
   ExpensesScreen,
   ExportScreen,
   HistoryScreen,
+  MonthDetailScreen,
 } from '@features/expenses';
 
 export type RootStackParamList = {
   Expenses: undefined;
   ExpenseForm: { expenseId?: number } | undefined;
   History: undefined;
+  MonthDetail: { month: string };
   Export: undefined;
 };
 
@@ -35,6 +37,13 @@ export function AppNavigator() {
           name="History"
           component={HistoryScreen}
           options={{ title: 'Historico' }}
+        />
+        <Stack.Screen
+          name="MonthDetail"
+          component={MonthDetailScreen}
+          options={({ route }) => ({
+            title: `Gastos del mes`,
+          })}
         />
         <Stack.Screen
           name="Export"

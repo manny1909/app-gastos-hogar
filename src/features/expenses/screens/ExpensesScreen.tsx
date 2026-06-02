@@ -44,9 +44,20 @@ export function ExpensesScreen({ navigation }: Props) {
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text variant="headlineMedium" style={styles.title}>
-              Gastos del hogar
-            </Text>
+            <View style={styles.titleRow}>
+              <View style={styles.titleContent}>
+                <Text variant="headlineMedium" style={styles.title}>
+                  Gastos del hogar
+                </Text>
+              </View>
+              <Button
+                icon="history"
+                mode="outlined"
+                onPress={() => navigation.navigate('History')}
+              >
+                Histórico
+              </Button>
+            </View>
             <Text
               variant="bodyLarge"
               style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
@@ -201,6 +212,15 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: 12,
+  },
+  titleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    justifyContent: 'space-between',
+  },
+  titleContent: {
+    flex: 1,
   },
   title: {
     fontWeight: '700',

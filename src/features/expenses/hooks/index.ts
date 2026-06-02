@@ -1,2 +1,4 @@
 export { useExpenseForm } from './useExpenseForm';
 export { useExpensesList } from './useExpensesList';
+export { useMonthlyHistory } from './useMonthlyHistory';
+export { useMonthDetail } from './useMonthDetail';
