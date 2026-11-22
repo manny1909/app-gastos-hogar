@@ -1,0 +1,18 @@
+{
+    "formatVersion":  1,
+    "source":  "ai-dev-workbench",
+    "files":  [
+                  {
+                      "path":  ".agents/skills/expo-workflow/SKILL.md",
+                      "sha256":  "9760485705c52db2852b8ed8951328c6e6947c61f76a0d49ed4866c2fb15fdf1"
+                  },
+                  {
+                      "path":  ".agents/skills/ponytail/SKILL.md",
+                      "sha256":  "a039ff6c095e7dc77d61b5c3973aae84d9a6163af3984805ca8faeeff2ba66e6"
+                  },
+                  {
+                      "path":  "AGENTS.md#managed-section",
+                      "sha256":  "142e14b6eaa79c9cfeddf34666fc96bc6ebbccd72f3891af9deb8bae0da74f3f"
+                  }
+              ]
+}
