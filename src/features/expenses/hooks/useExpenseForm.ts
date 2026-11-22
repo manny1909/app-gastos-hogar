@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { CategoryRepository, ExpenseRepository } from '@database/repositories';
 import type { Category, Expense } from '@features/expenses/types';
+import { currentDate, parseAmountInput, parseExpenseDate } from '../utils';
 
 export type ExpenseFormValues = {
   amount: string;
@@ -12,15 +13,24 @@ export type ExpenseFormValues = {
 
 type FieldErrors = Partial<Record<keyof ExpenseFormValues, string>>;
 
-const EMPTY_VALUES: ExpenseFormValues = {
-  amount: '',
-  categoryId: '',
-  date: currentDate(),
-  description: '',
+type SavePayload = {
+  amount: number;
+  categoryId?: number;
+  date: string;
+  description: string;
 };
 
+function createEmptyValues(): ExpenseFormValues {
+  return {
+    amount: '',
+    categoryId: '',
+    date: currentDate(),
+    description: '',
+  };
+}
+
 export function useExpenseForm(expenseId?: number) {
-  const [values, setValues] = useState<ExpenseFormValues>(EMPTY_VALUES);
+  const [values, setValues] = useState<ExpenseFormValues>(createEmptyValues);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -29,6 +39,7 @@ export function useExpenseForm(expenseId?: number) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [expense, setExpense] = useState<Expense | null>(null);
+  const busyRef = useRef(false);
 
   const isEditing = typeof expenseId === 'number';
 
@@ -70,7 +81,7 @@ export function useExpenseForm(expenseId?: number) {
           });
         } else {
           setExpense(null);
-          setValues(EMPTY_VALUES);
+          setValues(createEmptyValues());
         }
       } catch (loadError) {
         if (isMounted) {
@@ -103,24 +114,23 @@ export function useExpenseForm(expenseId?: number) {
   }
 
   async function save() {
-    const validationErrors = validate(values);
-
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
+    if (busyRef.current) {
       return null;
     }
 
+    const { errors, payload } = parseForm(values, expense?.amount);
+
+    if (!payload) {
+      setFieldErrors(errors);
+      return null;
+    }
+
+    busyRef.current = true;
     setSaving(true);
     setError(null);
+    setFieldErrors({});
 
     try {
-      const payload = {
-        amount: Number(values.amount.replace(',', '.')),
-        categoryId: values.categoryId ? Number(values.categoryId) : undefined,
-        date: values.date.trim(),
-        description: values.description.trim(),
-      };
-
       if (isEditing && expenseId != null) {
         await ExpenseRepository.update({
           ...payload,
@@ -139,28 +149,32 @@ export function useExpenseForm(expenseId?: number) {
       );
       return null;
     } finally {
+      busyRef.current = false;
       setSaving(false);
     }
   }
 
-  async function remove() {
-    if (!isEditing || expenseId == null) {
-      return;
+  async function remove(): Promise<boolean> {
+    if (!isEditing || expenseId == null || busyRef.current) {
+      return false;
     }
 
+    busyRef.current = true;
     setDeleting(true);
     setError(null);
 
     try {
       await ExpenseRepository.remove(expenseId);
+      return true;
     } catch (deleteError) {
       setError(
         deleteError instanceof Error
           ? deleteError.message
           : 'No se pudo eliminar el gasto',
       );
-      throw deleteError;
+      return false;
     } finally {
+      busyRef.current = false;
       setDeleting(false);
     }
   }
@@ -182,33 +196,43 @@ export function useExpenseForm(expenseId?: number) {
   };
 }
 
-function validate(values: ExpenseFormValues): FieldErrors {
+function parseForm(values: ExpenseFormValues, preservedAmount?: number): {
+  errors: FieldErrors;
+  payload: SavePayload | null;
+} {
   const errors: FieldErrors = {};
+  const dateResult = parseExpenseDate(values.date);
+  const amountResult = parseAmountInput(values.amount, preservedAmount);
+  const description = values.description.trim();
 
-  if (!values.date.trim()) {
-    errors.date = 'La fecha es obligatoria.';
+  if (!dateResult.valid) {
+    errors.date = dateResult.error;
   }
 
-  if (!values.description.trim()) {
-    errors.description = 'La descripcion es obligatoria.';
+  if (!amountResult.valid) {
+    errors.amount = amountResult.error;
   }
 
-  const amount = Number(values.amount.replace(',', '.'));
-
-  if (!values.amount.trim()) {
-    errors.amount = 'El valor es obligatorio.';
-  } else if (Number.isNaN(amount) || amount <= 0) {
-    errors.amount = 'El valor debe ser mayor a cero.';
+  if (!description) {
+    errors.description = 'La descripción es obligatoria.';
   }
 
-  return errors;
-}
+  if (!dateResult.valid || !amountResult.valid || !description) {
+    return { errors, payload: null };
+  }
 
-function currentDate() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
+  const categoryId = values.categoryId ? Number(values.categoryId) : undefined;
 
-  return `${year}-${month}-${day}`;
+  return {
+    errors,
+    payload: {
+      amount: amountResult.amount,
+      categoryId:
+        categoryId != null && Number.isInteger(categoryId) && categoryId > 0
+          ? categoryId
+          : undefined,
+      date: dateResult.date,
+      description,
+    },
+  };
 }

@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
 
 import { ExpenseRepository } from '@database/repositories';
-import type { Expense } from '@features/expenses/types';
+import type { ExpenseWithCategory } from '@database/repositories/ExpenseRepository';
 
 export function useMonthDetail(month: string) {
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseWithCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

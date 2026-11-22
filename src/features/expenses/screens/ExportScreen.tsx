@@ -12,13 +12,13 @@ export function ExportScreen() {
       <View style={styles.container}>
         <Card mode="outlined" style={styles.card}>
           <Card.Content style={styles.content}>
-            <Text variant="headlineSmall">Exportacion</Text>
+            <Text variant="headlineSmall">Exportación</Text>
             <Text
               variant="bodyMedium"
               style={{ color: theme.colors.onSurfaceVariant }}
             >
-              Placeholder de exportacion. La generacion de Excel se
-              implementara en una fase posterior.
+              Placeholder de exportación. La generación de Excel está pendiente
+              de decisión y no forma parte de la estabilización actual.
             </Text>
           </Card.Content>
         </Card>

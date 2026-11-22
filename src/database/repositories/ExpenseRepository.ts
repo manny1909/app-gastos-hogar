@@ -68,26 +68,28 @@ export const ExpenseRepository = {
     };
   },
 
-  async findByMonth(month: string): Promise<Expense[]> {
+  async findByMonth(month: string): Promise<ExpenseWithCategory[]> {
     const database = await getDatabase();
     const rows = await database.getAllAsync<ExpenseRow>(
       `
         SELECT
-          id,
-          date,
-          description,
-          amount,
-          category_id,
-          created_at,
-          updated_at
-        FROM expenses
-        WHERE strftime('%Y-%m', date) = ?
-        ORDER BY date DESC, id DESC;
+          e.id,
+          e.date,
+          e.description,
+          e.amount,
+          e.category_id,
+          e.created_at,
+          e.updated_at,
+          c.name AS category_name
+        FROM expenses e
+        LEFT JOIN categories c ON c.id = e.category_id
+        WHERE strftime('%Y-%m', e.date) = ?
+        ORDER BY e.date DESC, e.id DESC;
       `,
       [month],
     );
 
-    return rows.map(mapExpenseRow);
+    return rows.map(mapExpenseWithCategoryRow);
   },
 
   async update(input: UpdateExpenseInput): Promise<void> {

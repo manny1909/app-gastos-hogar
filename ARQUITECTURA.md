@@ -17,6 +17,24 @@ La aplicación funcionará completamente offline y permitirá:
 
 La aplicación será distribuida mediante APK y no será publicada en tiendas.
 
+## Estado actual
+
+Implementado:
+
+* Registro, edición y eliminación de gastos.
+* Validación de fecha civil `AAAA-MM-DD` con calendario real.
+* Valores en pesos colombianos enteros en la entrada.
+* Portada con el total del mes actual y la lista completa de movimientos.
+* Histórico mensual con total por mes y detalle.
+* Desglose por categoría en el detalle mensual.
+* Persistencia local con Expo SQLite.
+
+Pendiente:
+
+* Gestión de categorías: no hay pantalla para crearlas.
+* Exportación a Excel: la pantalla es un placeholder y la decisión se pospuso.
+* Ingresos, saldo, ahorro, deuda y presupuestos.
+
 ---
 
 ## Stack tecnológico
@@ -159,6 +177,8 @@ interface Expense {
 }
 ```
 
+`date` se almacena como fecha civil `YYYY-MM-DD`, sin hora ni conversión a UTC. `amount` se guarda en `REAL` por compatibilidad; la entrada nueva exige pesos enteros COP.
+
 ### Category
 
 Representa una categoría opcional.
@@ -182,6 +202,7 @@ Campos:
 interface MonthlySummary {
   month: string;
   total: number;
+  count: number;
 }
 ```
 
@@ -216,6 +237,15 @@ name TEXT NOT NULL
 
 No crear tablas adicionales hasta que exista un requerimiento real.
 
+La columna `amount` se mantiene como `REAL` por compatibilidad con los datos existentes. La regla de entrada actual exige pesos enteros y no se ejecuta una migración destructiva.
+
+## Regla monetaria
+
+* Moneda: peso colombiano (COP).
+* Entrada: pesos enteros, sin decimales.
+* Almacenamiento: `REAL` por compatibilidad; no se convierte a `INTEGER`.
+* Visualización: no se fuerza el redondeo a cero de fracciones preexistentes.
+
 ---
 
 ## Navegación
@@ -226,7 +256,7 @@ Pantallas iniciales:
 
 ### ExpensesScreen
 
-Pantalla principal.
+Pantalla principal. Muestra el total del mes actual y la lista completa de movimientos.
 
 ### ExpenseFormScreen
 
@@ -236,13 +266,23 @@ Crear y editar gastos.
 
 Consultar meses anteriores.
 
+### MonthDetailScreen
+
+Ver los movimientos y el desglose por categoría de un mes.
+
 ### ExportScreen
 
-Exportar reportes.
+Placeholder. La exportación a Excel está pendiente de decisión.
+
+## Período principal
+
+La portada presenta el total del mes actual y conserva la lista completa de movimientos, incluidos registros anteriores; el histórico mensual también se consulta desde `HistoryScreen` y el detalle desde `MonthDetailScreen`.
 
 ---
 
 ## Reportes Excel
+
+Estado: pendiente. No implementado en la etapa actual; `ExportScreen` sigue siendo un placeholder.
 
 Los reportes deben generarse en una única hoja.
 

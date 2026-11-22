@@ -2,11 +2,12 @@ import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Card, Text, useTheme } from 'react-native-paper';
+import { Button, Card, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
 import { useMonthlyHistory } from '@features/expenses/hooks';
+import { formatCurrency, formatMonthName } from '@features/expenses/utils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'History'>;
 
@@ -22,6 +23,7 @@ export function HistoryScreen({ navigation }: Props) {
   );
 
   const totalAllMonths = summaries.reduce((sum, summary) => sum + summary.total, 0);
+  const showSummary = summaries.length > 0 || (!loading && !error);
 
   return (
     <SafeAreaView
@@ -37,31 +39,47 @@ export function HistoryScreen({ navigation }: Props) {
               Histórico mensual
             </Text>
 
-            <Card mode="outlined" style={styles.summaryCard}>
-              <Card.Content style={styles.summaryContent}>
-                <Text
-                  variant="labelLarge"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  Total acumulado
-                </Text>
-                <Text variant="headlineSmall">
-                  {formatCurrency(totalAllMonths)}
-                </Text>
-                <Text
-                  variant="bodyMedium"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  {summaries.length}{' '}
-                  {summaries.length === 1 ? 'mes' : 'meses'} con gastos
-                </Text>
-              </Card.Content>
-            </Card>
+            {showSummary ? (
+              <Card mode="outlined" style={styles.summaryCard}>
+                <Card.Content style={styles.summaryContent}>
+                  <Text
+                    variant="labelLarge"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    Total histórico
+                  </Text>
+                  <Text variant="headlineSmall">
+                    {formatCurrency(totalAllMonths)}
+                  </Text>
+                  <Text
+                    variant="bodyMedium"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    {summaries.length}{' '}
+                    {summaries.length === 1 ? 'mes' : 'meses'} con gastos
+                  </Text>
+                </Card.Content>
+              </Card>
+            ) : null}
 
             {error ? (
-              <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
-                {error}
-              </Text>
+              <Card mode="outlined" style={styles.errorCard}>
+                <Card.Content style={styles.errorContent}>
+                  <Text
+                    variant="bodyMedium"
+                    style={{ color: theme.colors.error }}
+                  >
+                    {error}
+                  </Text>
+                  <Button
+                    icon="refresh"
+                    mode="outlined"
+                    onPress={() => void loadMonthlySummaries()}
+                  >
+                    Reintentar
+                  </Button>
+                </Card.Content>
+              </Card>
             ) : null}
           </View>
         }
@@ -98,7 +116,7 @@ export function HistoryScreen({ navigation }: Props) {
             <View style={styles.loadingState}>
               <Text variant="bodyMedium">Cargando histórico...</Text>
             </View>
-          ) : (
+          ) : error ? null : (
             <Card mode="outlined" style={styles.emptyCard}>
               <Card.Content style={styles.emptyContent}>
                 <Text variant="titleMedium">No hay meses con gastos</Text>
@@ -115,34 +133,6 @@ export function HistoryScreen({ navigation }: Props) {
       />
     </SafeAreaView>
   );
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('es-CO', {
-    currency: 'COP',
-    maximumFractionDigits: 0,
-    style: 'currency',
-  }).format(value);
-}
-
-function formatMonthName(month: string): string {
-  const [year, monthNum] = month.split('-');
-  const months = [
-    'Enero',
-    'Febrero',
-    'Marzo',
-    'Abril',
-    'Mayo',
-    'Junio',
-    'Julio',
-    'Agosto',
-    'Septiembre',
-    'Octubre',
-    'Noviembre',
-    'Diciembre',
-  ];
-  const monthIndex = parseInt(monthNum, 10) - 1;
-  return `${months[monthIndex]} ${year}`;
 }
 
 const styles = StyleSheet.create({
@@ -165,6 +155,12 @@ const styles = StyleSheet.create({
   },
   summaryContent: {
     gap: 6,
+  },
+  errorCard: {
+    borderRadius: 8,
+  },
+  errorContent: {
+    gap: 12,
   },
   monthCard: {
     borderRadius: 8,

@@ -16,24 +16,45 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
 import type { ExpenseWithCategory } from '@database/repositories/ExpenseRepository';
 import { useExpensesList } from '@features/expenses/hooks';
+import {
+  currentMonthKey,
+  formatCurrency,
+  formatMonthName,
+} from '@features/expenses/utils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Expenses'>;
 
 export function ExpensesScreen({ navigation }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { deletingId, deleteExpense, error, expenses, loadExpenses, loading } =
-    useExpensesList();
+  const [month, setMonth] = useState(currentMonthKey);
+  const {
+    deletingId,
+    deleteExpense,
+    error,
+    expenses,
+    loadExpenses,
+    loading,
+    monthlyExpenses,
+  } = useExpensesList(month);
   const [expenseToDelete, setExpenseToDelete] =
     useState<ExpenseWithCategory | null>(null);
 
   useFocusEffect(
     useCallback(() => {
+      const currentMonth = currentMonthKey();
+
+      if (currentMonth !== month) {
+        setMonth(currentMonth);
+        return;
+      }
+
       void loadExpenses();
-    }, [loadExpenses]),
+    }, [loadExpenses, month]),
   );
 
-  const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const total = monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const showSummary = expenses.length > 0 || (!loading && !error);
 
   return (
     <SafeAreaView
@@ -63,31 +84,49 @@ export function ExpensesScreen({ navigation }: Props) {
               variant="bodyLarge"
               style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
             >
-              Lista funcional de gastos con creacion, edicion y eliminacion.
+              Total del mes actual y lista completa de movimientos.
             </Text>
 
-            <Card mode="outlined" style={styles.summaryCard}>
-              <Card.Content style={styles.summaryContent}>
-                <Text
-                  variant="labelLarge"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  Total listado
-                </Text>
-                <Text variant="headlineSmall">{formatCurrency(total)}</Text>
-                <Text
-                  variant="bodyMedium"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  {expenses.length} {expenses.length === 1 ? 'gasto' : 'gastos'}
-                </Text>
-              </Card.Content>
-            </Card>
+            {showSummary ? (
+              <Card mode="outlined" style={styles.summaryCard}>
+                <Card.Content style={styles.summaryContent}>
+                  <Text variant="titleMedium">{formatMonthName(month)}</Text>
+                  <Text
+                    variant="labelLarge"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    Total del mes
+                  </Text>
+                  <Text variant="headlineSmall">{formatCurrency(total)}</Text>
+                  <Text
+                    variant="bodyMedium"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    {monthlyExpenses.length}{' '}
+                    {monthlyExpenses.length === 1 ? 'gasto' : 'gastos'} del mes
+                  </Text>
+                </Card.Content>
+              </Card>
+            ) : null}
 
             {error ? (
-              <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
-                {error}
-              </Text>
+              <Card mode="outlined" style={styles.errorCard}>
+                <Card.Content style={styles.errorContent}>
+                  <Text
+                    variant="bodyMedium"
+                    style={{ color: theme.colors.error }}
+                  >
+                    {error}
+                  </Text>
+                  <Button
+                    icon="refresh"
+                    mode="outlined"
+                    onPress={() => void loadExpenses()}
+                  >
+                    Reintentar
+                  </Button>
+                </Card.Content>
+              </Card>
             ) : null}
           </View>
         }
@@ -101,7 +140,7 @@ export function ExpensesScreen({ navigation }: Props) {
                     variant="bodySmall"
                     style={{ color: theme.colors.onSurfaceVariant }}
                   >
-                    {item.date} - {item.categoryName ?? 'Sin categoria'}
+                    {item.date} - {item.categoryName ?? 'Sin categoría'}
                   </Text>
                 </View>
                 <Text variant="titleMedium">{formatCurrency(item.amount)}</Text>
@@ -135,10 +174,12 @@ export function ExpensesScreen({ navigation }: Props) {
             <View style={styles.loadingState}>
               <Text variant="bodyMedium">Cargando gastos...</Text>
             </View>
-          ) : (
+          ) : error ? null : (
             <Card mode="outlined" style={styles.emptyCard}>
               <Card.Content style={styles.emptyContent}>
-                <Text variant="titleMedium">No hay gastos registrados</Text>
+                <Text variant="titleMedium">
+                  No hay gastos registrados
+                </Text>
                 <Text
                   variant="bodyMedium"
                   style={{ color: theme.colors.onSurfaceVariant }}
@@ -194,14 +235,6 @@ export function ExpensesScreen({ navigation }: Props) {
   );
 }
 
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('es-CO', {
-    currency: 'COP',
-    maximumFractionDigits: 0,
-    style: 'currency',
-  }).format(value);
-}
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -234,6 +267,12 @@ const styles = StyleSheet.create({
   },
   summaryContent: {
     gap: 6,
+  },
+  errorCard: {
+    borderRadius: 8,
+  },
+  errorContent: {
+    gap: 12,
   },
   expenseCard: {
     borderRadius: 8,

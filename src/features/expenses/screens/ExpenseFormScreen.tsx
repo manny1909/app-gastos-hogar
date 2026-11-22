@@ -101,8 +101,11 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
   };
 
   const handleDelete = async () => {
-    await remove();
-    navigation.goBack();
+    const deleted = await remove();
+
+    if (deleted) {
+      navigation.goBack();
+    }
   };
 
   return (
@@ -122,17 +125,21 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
             <TextInput
               label="Fecha"
               mode="outlined"
+              maxLength={10}
               value={values.date}
               onChangeText={(text) => setField('date', text)}
-              placeholder="YYYY-MM-DD"
+              placeholder="AAAA-MM-DD"
               error={Boolean(fieldErrors.date)}
             />
-            <HelperText type="error" visible={Boolean(fieldErrors.date)}>
-              {fieldErrors.date}
+            <HelperText
+              type={fieldErrors.date ? 'error' : 'info'}
+              visible
+            >
+              {fieldErrors.date ?? 'Formato AAAA-MM-DD. Ejemplo: 2026-11-22.'}
             </HelperText>
 
             <TextInput
-              label="Descripcion"
+              label="Descripción"
               mode="outlined"
               multiline
               numberOfLines={3}
@@ -140,20 +147,29 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               onChangeText={(text) => setField('description', text)}
               error={Boolean(fieldErrors.description)}
             />
-            <HelperText type="error" visible={Boolean(fieldErrors.description)}>
-              {fieldErrors.description}
+            <HelperText
+              type={fieldErrors.description ? 'error' : 'info'}
+              visible
+            >
+              {fieldErrors.description ?? 'Describe el gasto realizado.'}
             </HelperText>
 
             <TextInput
               label="Valor"
               mode="outlined"
-              keyboardType="decimal-pad"
+              keyboardType="number-pad"
               value={values.amount}
               onChangeText={(text) => setField('amount', text)}
               error={Boolean(fieldErrors.amount)}
             />
-            <HelperText type="error" visible={Boolean(fieldErrors.amount)}>
-              {fieldErrors.amount}
+            <HelperText
+              type={fieldErrors.amount ? 'error' : 'info'}
+              visible
+            >
+              {fieldErrors.amount ??
+                (isEditing && expense && !Number.isInteger(expense.amount)
+                  ? 'El importe fraccionario existente se conserva si no lo cambias.'
+                  : 'Pesos colombianos sin decimales. Ejemplo: 12500.')}
             </HelperText>
 
             <Menu
@@ -166,13 +182,13 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                   onPress={() => setCategoryMenuVisible(true)}
                   disabled={categories.length === 0}
                 >
-                  {selectedCategory ? selectedCategory.name : 'Sin categoria'}
+                  {selectedCategory ? selectedCategory.name : 'Sin categoría'}
                 </Button>
               }
             >
               <Menu.Item
                 leadingIcon="close-circle-outline"
-                title="Sin categoria"
+                title="Sin categoría"
                 onPress={() => {
                   setField('categoryId', '');
                   setCategoryMenuVisible(false);
@@ -192,8 +208,8 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
 
             <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
               {categories.length === 0
-                ? 'No hay categorias registradas. El gasto se guardara sin categoria.'
-                : 'Selecciona una categoria opcional para este gasto.'}
+                ? 'No hay categorías registradas. El gasto se guardará sin categoría.'
+                : 'Selecciona una categoría opcional para este gasto.'}
             </Text>
 
             {inlineMessage ? (
@@ -236,7 +252,7 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
           <Dialog.Title>Eliminar gasto</Dialog.Title>
           <Dialog.Content>
             <Text variant="bodyMedium">
-              Este gasto sera eliminado de forma permanente.
+              Este gasto será eliminado de forma permanente.
             </Text>
           </Dialog.Content>
           <Dialog.Actions>
