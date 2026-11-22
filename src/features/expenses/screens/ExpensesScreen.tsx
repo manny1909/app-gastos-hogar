@@ -11,7 +11,7 @@ import {
   Text,
   useTheme,
 } from 'react-native-paper';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
 import type { ExpenseWithCategory } from '@database/repositories/ExpenseRepository';
@@ -21,6 +21,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Expenses'>;
 
 export function ExpensesScreen({ navigation }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { deletingId, deleteExpense, error, expenses, loadExpenses, loading } =
     useExpensesList();
   const [expenseToDelete, setExpenseToDelete] =
@@ -153,7 +154,7 @@ export function ExpensesScreen({ navigation }: Props) {
       <FAB
         icon="plus"
         label="Nuevo gasto"
-        style={styles.fab}
+        style={[styles.fab, { bottom: 24 + insets.bottom }]}
         onPress={() => navigation.navigate('ExpenseForm')}
       />
 
@@ -262,7 +263,6 @@ const styles = StyleSheet.create({
     minHeight: 120,
   },
   fab: {
-    bottom: 24,
     position: 'absolute',
     right: 24,
   },
