@@ -68,7 +68,7 @@ export function ExpensesScreen({ navigation }: Props) {
           <View style={styles.header}>
             <View style={styles.titleRow}>
               <View style={styles.titleContent}>
-                <Text variant="headlineMedium" style={styles.title}>
+                <Text testID="lbl-titulo" variant="headlineMedium" style={styles.title}>
                   Gastos del hogar
                 </Text>
               </View>
@@ -148,6 +148,7 @@ export function ExpensesScreen({ navigation }: Props) {
             </Card.Content>
             <Card.Actions>
               <Button
+                testID="btn-editar"
                 icon="pencil-outline"
                 mode="text"
                 onPress={() =>
@@ -157,6 +158,7 @@ export function ExpensesScreen({ navigation }: Props) {
                 Editar
               </Button>
               <Button
+                testID="btn-eliminar"
                 icon="trash-can-outline"
                 mode="text"
                 textColor={theme.colors.error}
@@ -193,6 +195,7 @@ export function ExpensesScreen({ navigation }: Props) {
       />
 
       <FAB
+        testID="fab-nuevo-gasto"
         icon="plus"
         label="Nuevo gasto"
         style={[styles.fab, { bottom: 24 + insets.bottom }]}

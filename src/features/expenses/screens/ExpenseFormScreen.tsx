@@ -123,6 +123,7 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
             </Text>
 
             <TextInput
+              testID="input-fecha"
               label="Fecha"
               mode="outlined"
               maxLength={10}
@@ -139,6 +140,7 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
             </HelperText>
 
             <TextInput
+              testID="input-descripcion"
               label="Descripción"
               mode="outlined"
               multiline
@@ -155,6 +157,7 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
             </HelperText>
 
             <TextInput
+              testID="input-valor"
               label="Valor"
               mode="outlined"
               keyboardType="number-pad"
@@ -187,13 +190,14 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               }
             >
               <Menu.Item
-                leadingIcon="close-circle-outline"
-                title="Sin categoría"
-                onPress={() => {
-                  setField('categoryId', '');
-                  setCategoryMenuVisible(false);
-                }}
-              />
+              testID="menu-sin-categoria"
+              leadingIcon="close-circle-outline"
+              title="Sin categoría"
+              onPress={() => {
+                setField('categoryId', '');
+                setCategoryMenuVisible(false);
+              }}
+            />
               {categories.map((category) => (
                 <Menu.Item
                   key={category.id}
@@ -220,24 +224,26 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
 
             <View style={styles.actions}>
               <Button
-                mode="contained"
-                loading={saving}
-                disabled={saving || deleting}
-                onPress={handleSave}
-              >
-                {isEditing ? 'Actualizar gasto' : 'Guardar gasto'}
-              </Button>
+              testID="btn-submit"
+              mode="contained"
+              loading={saving}
+              disabled={saving || deleting}
+              onPress={handleSave}
+            >
+              {isEditing ? 'Actualizar gasto' : 'Guardar gasto'}
+            </Button>
 
               {isEditing ? (
                 <Button
-                  mode="outlined"
-                  textColor={theme.colors.error}
-                  loading={deleting}
-                  disabled={saving || deleting}
-                  onPress={() => setDeleteDialogVisible(true)}
-                >
-                  Eliminar gasto
-                </Button>
+              testID="btn-eliminar"
+              mode="outlined"
+              textColor={theme.colors.error}
+              loading={deleting}
+              disabled={saving || deleting}
+              onPress={() => setDeleteDialogVisible(true)}
+            >
+              Eliminar gasto
+            </Button>
               ) : null}
             </View>
           </Card.Content>

@@ -1,0 +1,86 @@
+# .maestro/smoke-test.yaml - Test E2E básico para app-gastos-hogar
+appId: com.usuario.appgastos
+env:
+  TEST_EMAIL: maestro-gastos@example.com
+tags:
+  - smoke
+
+# ==========================================
+# PASO 1: LAUNCH + AUTH PRE-FLIGHT
+# ==========================================
+
+- launchApp
+
+# Swipe para evitar crash XCTest en iOS cold boot
+- swipe:
+    direction: DOWN
+    duration: 100
+
+# Esperar que el estado de auth se resuelva
+- extendedWaitUntil:
+    visible:
+      id: "auth-loaded"
+    timeout: 15000
+
+- takeScreenshot: 01-inicio
+
+# ==========================================
+# PASO 2: NAVEGAR A PANTALLA PRINCIPAL
+# ==========================================
+
+# Ir al tab home
+- tapOn:
+    id: "tab-home"
+
+# Ver que la pantalla principal cargó
+- extendedWaitUntil:
+    visible:
+      id: "lbl-titulo"
+    timeout: 5000
+
+- takeScreenshot: 02-home-screen
+
+# ==========================================
+# PASO 3: REGISTRAR UN NUEVO GASTO
+# ==========================================
+
+# Tap al botón de registrar gasto
+- tapOn:
+    id: "btn-registrar-gasto"
+
+# Esperar que aparezca el input de monto
+- extendedWaitUntil:
+    visible:
+      id: "input-monto"
+    timeout: 3000
+
+# Escribir monto (ejemplo: 150.50)
+- inputText: "150.50"
+  id: "input-monto"
+
+# Tap al botón submit/guardar
+- tapOn:
+    id: "btn-submit"
+
+# Verificar que apareció el monto en el resumen
+- extendedWaitUntil:
+    visible:
+      id: "txt-monto"
+    timeout: 5000
+
+- takeScreenshot: 03-gasto-registrado
+
+# ==========================================
+# PASO 4: VER HISTORIAL DE GASTOS
+# ==========================================
+
+# Ir al historial
+- tapOn:
+    id: "tab-home" # o "historial" según navegación
+
+- extendedWaitUntil:
+    visible:
+      id: "lst-historial"
+    timeout: 5000
+
+- takeScreenshot: 04-historial
