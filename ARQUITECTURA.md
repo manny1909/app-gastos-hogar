@@ -1,344 +1,189 @@
+
 # ARQUITECTURA.md
 
-## Objetivo de la aplicación
+## 1. Principios generales
 
-Aplicación móvil Android para el registro y control de gastos del hogar.
+El proyecto utiliza una arquitectura basada en funcionalidades (Feature-Based Architecture).
 
-La aplicación funcionará completamente offline y permitirá:
+Las decisiones arquitectónicas deben priorizar:
 
-* Registrar gastos.
-* Editar gastos.
-* Eliminar gastos.
-* Consultar gastos por mes.
-* Consultar histórico de meses anteriores.
-* Visualizar totales mensuales.
-* Visualizar subtotales por categoría.
-* Exportar reportes sencillos en formato Excel.
+- Simplicidad y facilidad de mantenimiento.
+- Separación clara de responsabilidades.
+- Bajo acoplamiento entre módulos.
+- Reutilización cuando exista una necesidad real.
+- Escalabilidad proporcional a la complejidad del proyecto.
+- Compatibilidad con el funcionamiento offline.
 
-La aplicación será distribuida mediante APK y no será publicada en tiendas.
+No introducir patrones, capas o abstracciones que no resuelvan una necesidad técnica concreta.
 
-## Estado actual
+## 2. Organización y responsabilidades
 
-Implementado:
+La organización del código debe respetar las siguientes responsabilidades:
 
-* Registro, edición y eliminación de gastos.
-* Validación de fecha civil `AAAA-MM-DD` con calendario real.
-* Valores en pesos colombianos enteros en la entrada.
-* Portada con el total del mes actual y la lista completa de movimientos.
-* Histórico mensual con total por mes y detalle.
-* Desglose por categoría en el detalle mensual.
-* Persistencia local con Expo SQLite.
+### App
 
-Pendiente:
+Responsable de la configuración y composición general de la aplicación:
 
-* Gestión de categorías: no hay pantalla para crearlas.
-* Exportación a Excel: la pantalla es un placeholder y la decisión se pospuso.
-* Ingresos, saldo, ahorro, deuda y presupuestos.
+- Inicialización.
+- Navegación.
+- Proveedores globales.
+- Configuración visual general.
 
----
+No debe concentrar reglas de negocio de las funcionalidades.
 
-## Stack tecnológico
+### Features
 
-### Framework
+Cada funcionalidad debe mantener agrupado el código relacionado con su responsabilidad.
 
-* Expo SDK 56
-* React Native
-* TypeScript
-
-### UI
-
-* React Native Paper
-
-### Navegación
-
-* React Navigation
-* Native Stack Navigator
-
-### Persistencia
-
-* Expo SQLite
-
-### Reportes
-
-* SheetJS (xlsx)
-
-### Compartición de archivos
-
-* Expo Sharing
-
----
-
-## Principios arquitectónicos
-
-La aplicación utilizará una arquitectura orientada a funcionalidades (Feature-Based Architecture).
-
-Objetivos:
-
-* Simplicidad.
-* Mantenibilidad.
-* Escalabilidad razonable.
-* Separación de responsabilidades.
-* Evitar sobreingeniería.
-
-No utilizar:
-
-* Redux.
-* CQRS.
-* Clean Architecture completa.
-* Event Bus.
-* Inyección de dependencias compleja.
-* Microservicios locales.
-* Patrones empresariales innecesarios.
-
----
-
-## Estructura de carpetas
-
-```text
-src/
-├── app/
-│   ├── navigation/
-│   ├── providers/
-│   └── theme/
-│
-├── features/
-│   └── expenses/
-│       ├── screens/
-│       ├── components/
-│       ├── hooks/
-│       ├── services/
-│       ├── repositories/
-│       ├── types/
-│       └── utils/
-│
-├── shared/
-│   ├── components/
-│   ├── hooks/
-│   ├── constants/
-│   └── utils/
-│
-├── database/
-│   ├── migrations/
-│   ├── repositories/
-│   └── sqlite.ts
-│
-└── theme/
-```
-
----
-
-## Responsabilidades
+Las funcionalidades deben procurar ser independientes y evitar dependencias innecesarias entre ellas.
 
 ### Screens
 
-Responsables de la composición visual de cada pantalla.
+Responsables de componer las pantallas y coordinar los elementos necesarios para presentar la información.
 
-No deben contener lógica de persistencia.
+No deben contener acceso directo a la base de datos ni concentrar reglas de negocio.
 
 ### Components
 
-Componentes reutilizables de una funcionalidad.
+Responsables de presentar elementos visuales.
+
+Deben ser reutilizables cuando exista una necesidad real, sin crear componentes genéricos innecesariamente.
 
 ### Hooks
 
-Lógica de presentación y estado de UI.
+Responsables de encapsular lógica de interacción, estado de interfaz y coordinación de operaciones necesarias para la presentación.
+
+No deben convertirse en una capa adicional sin una responsabilidad clara.
 
 ### Services
 
-Reglas de negocio simples.
+Se pueden utilizar cuando una operación o regla de negocio necesita una responsabilidad independiente de la interfaz y de la persistencia.
+
+No crear servicios que únicamente reenvíen llamadas sin aportar valor.
 
 ### Repositories
 
-Acceso a SQLite.
+Responsables del acceso y persistencia de los datos.
+
+Deben encapsular las operaciones de lectura, creación, actualización y eliminación correspondientes.
+
+### Shared
+
+Destinado exclusivamente a elementos que realmente se reutilicen entre diferentes funcionalidades.
+
+No trasladar código a esta ubicación únicamente para evitar que pertenezca a una funcionalidad.
 
 ### Database
 
-Configuración de SQLite, migraciones y utilidades de base de datos.
+Responsable de la infraestructura de persistencia:
 
----
+- Configuración de SQLite.
+- Conexión con la base de datos.
+- Migraciones.
+- Utilidades de persistencia.
 
-## Entidades
+## 3. Dependencias y comunicación
 
-### Expense
+Respetar los límites entre responsabilidades.
 
-Representa un gasto registrado.
+Reglas:
 
-Campos:
+- Las pantallas no deben acceder directamente a SQLite.
+- Los componentes visuales no deben ejecutar operaciones de persistencia.
+- La interfaz no debe depender de detalles internos de la base de datos.
+- Las funcionalidades deben evitar depender directamente de la implementación interna de otras funcionalidades.
+- Los módulos compartidos no deben depender de funcionalidades concretas.
+- Evitar dependencias circulares.
+- Mantener una dirección de dependencias clara y sencilla.
 
-```ts
-interface Expense {
-  id: number;
-  date: string;
-  description: string;
-  amount: number;
-  categoryId?: number;
-  createdAt: string;
-  updatedAt: string;
-}
-```
+Las operaciones deben utilizar la capa correspondiente según su responsabilidad, sin introducir capas intermedias innecesarias.
 
-`date` se almacena como fecha civil `YYYY-MM-DD`, sin hora ni conversión a UTC. `amount` se guarda en `REAL` por compatibilidad; la entrada nueva exige pesos enteros COP.
+## 4. Estado y flujo de datos
 
-### Category
+- Mantener el estado local de interfaz cerca del componente o funcionalidad que lo utiliza.
+- Compartir estado global únicamente cuando exista una necesidad real.
+- Evitar duplicar información que pueda obtenerse de una fuente de datos existente.
+- Mantener una única fuente de verdad para los datos persistidos.
+- Separar el estado de presentación de los datos almacenados.
+- Evitar modificar directamente los datos recibidos de otros componentes.
+- Mantener flujos de datos predecibles.
 
-Representa una categoría opcional.
+No introducir bibliotecas de administración de estado global sin una justificación técnica.
 
-Campos:
+## 5. Persistencia y funcionamiento offline
 
-```ts
-interface Category {
-  id: number;
-  name: string;
-}
-```
+La persistencia local utiliza Expo SQLite.
 
-### MonthlySummary
+Reglas:
 
-Representa un resumen mensual.
+- La base de datos debe permanecer encapsulada en la capa de persistencia.
+- Las operaciones de almacenamiento deben realizarse mediante los repositorios correspondientes.
+- Mantener la compatibilidad entre el código y las versiones existentes de la base de datos.
+- Gestionar los cambios de esquema mediante migraciones versionadas.
+- Evitar acoplar las entidades del proyecto a detalles específicos de SQLite.
+- Manejar adecuadamente los errores de lectura y escritura.
+- Conservar la capacidad de funcionamiento offline.
 
-Campos:
+La lógica de negocio no debe depender directamente de la disponibilidad de servicios externos.
 
-```ts
-interface MonthlySummary {
-  month: string;
-  total: number;
-  count: number;
-}
-```
+## 6. Tipado y contratos
 
----
+El proyecto utiliza TypeScript en modo estricto.
 
-## Base de datos
+Reglas:
 
-Motor:
+- Definir tipos e interfaces cuando aporten claridad a los contratos.
+- Evitar el uso innecesario de `any`.
+- Mantener contratos coherentes entre las distintas capas.
+- Evitar duplicar definiciones de tipos.
+- No utilizar tipos de persistencia directamente en la interfaz cuando existan diferencias de responsabilidad.
+- Utilizar los aliases configurados en TypeScript.
+- Mantener las validaciones necesarias en los límites de entrada de datos.
 
-* Expo SQLite
+Los contratos deben evolucionar de forma controlada para evitar incompatibilidades entre módulos.
 
-Tablas iniciales:
+## 7. Interfaz y navegación
 
-### expenses
+La interfaz utiliza React Native Paper y la navegación utiliza React Navigation Native Stack.
 
-```sql
-id INTEGER PRIMARY KEY AUTOINCREMENT
-date TEXT NOT NULL
-description TEXT NOT NULL
-amount REAL NOT NULL
-category_id INTEGER NULL
-created_at TEXT NOT NULL
-updated_at TEXT NOT NULL
-```
+Reglas:
 
-### categories
+- Mantener la navegación centralizada en su responsabilidad correspondiente.
+- Evitar que las funcionalidades dependan innecesariamente de detalles de navegación.
+- Separar la composición visual de las reglas de negocio.
+- Reutilizar los componentes visuales existentes cuando corresponda.
+- Mantener consistencia visual y comportamiento predecible.
+- Evitar acoplar la lógica de negocio a componentes específicos de la interfaz.
 
-```sql
-id INTEGER PRIMARY KEY AUTOINCREMENT
-name TEXT NOT NULL
-```
+## 8. Dependencias y soluciones técnicas
 
-No crear tablas adicionales hasta que exista un requerimiento real.
+Antes de incorporar una dependencia, evaluar si el proyecto ya dispone de una capacidad que resuelva la necesidad.
 
-La columna `amount` se mantiene como `REAL` por compatibilidad con los datos existentes. La regla de entrada actual exige pesos enteros y no se ejecuta una migración destructiva.
+Priorizar:
 
-## Regla monetaria
+- Funcionalidades nativas de Expo y React Native.
+- Dependencias ya instaladas.
+- Soluciones sencillas y mantenibles.
 
-* Moneda: peso colombiano (COP).
-* Entrada: pesos enteros, sin decimales.
-* Almacenamiento: `REAL` por compatibilidad; no se convierte a `INTEGER`.
-* Visualización: no se fuerza el redondeo a cero de fracciones preexistentes.
+No introducir sin justificación:
 
----
+- Redux.
+- Expo Router.
+- CQRS.
+- Event Bus.
+- Microservicios.
+- Inyección de dependencias compleja.
+- Arquitecturas con capas innecesarias.
+- Patrones empresariales que no respondan a una necesidad real.
 
-## Navegación
+## 9. Calidad y mantenibilidad
 
-Native Stack Navigator.
+- Preferir componentes funcionales.
+- Mantener funciones pequeñas y con responsabilidades claras.
+- Evitar duplicación de lógica.
+- Evitar abstracciones prematuras.
+- Mantener un manejo coherente de errores.
+- Considerar accesibilidad y facilidad de uso en las decisiones de interfaz.
+- Facilitar la comprobación de la lógica mediante pruebas automatizadas cuando corresponda.
 
-Pantallas iniciales:
-
-### ExpensesScreen
-
-Pantalla principal. Muestra el total del mes actual y la lista completa de movimientos.
-
-### ExpenseFormScreen
-
-Crear y editar gastos.
-
-### HistoryScreen
-
-Consultar meses anteriores.
-
-### MonthDetailScreen
-
-Ver los movimientos y el desglose por categoría de un mes.
-
-### ExportScreen
-
-Placeholder. La exportación a Excel está pendiente de decisión.
-
-## Período principal
-
-La portada presenta el total del mes actual y conserva la lista completa de movimientos, incluidos registros anteriores; el histórico mensual también se consulta desde `HistoryScreen` y el detalle desde `MonthDetailScreen`.
-
----
-
-## Reportes Excel
-
-Estado: pendiente. No implementado en la etapa actual; `ExportScreen` sigue siendo un placeholder.
-
-Los reportes deben generarse en una única hoja.
-
-Columnas:
-
-* Fecha
-* Descripción
-* Categoría
-* Valor
-
-Al final incluir:
-
-* Total del período exportado
-
----
-
-## Alias
-
-```json
-{
-  "@app/*": ["src/app/*"],
-  "@features/*": ["src/features/*"],
-  "@shared/*": ["src/shared/*"],
-  "@database/*": ["src/database/*"]
-}
-```
-
----
-
-## Estándares de código
-
-### TypeScript
-
-Modo estricto obligatorio.
-
-### Componentes
-
-Preferir componentes funcionales.
-
-### Imports
-
-Utilizar aliases siempre que sea posible.
-
-### Responsabilidades
-
-No acceder a SQLite directamente desde pantallas.
-
-Las pantallas deben interactuar con hooks, servicios o repositorios.
-
-### Commits
-
-Realizar commits por fase funcional completada.
-
-Ejemplos:
-
-* feat: add navigation structure
-* feat: add sqlite persistence
-* feat: implement expense crud
-* feat: add excel export
+Las decisiones técnicas deben resolver necesidades actuales sin dificultar innecesariamente la evolución futura del proyecto.
