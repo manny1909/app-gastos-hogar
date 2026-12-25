@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { type NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
@@ -16,9 +23,33 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
+import { StateCard } from '@features/expenses/components';
 import { useExpenseForm } from '@features/expenses/hooks';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ExpenseForm'>;
+
+function toDatePickerValue(dateText: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText.trim());
+
+  if (!match) {
+    return new Date();
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return new Date();
+  }
+
+  return date;
+}
 
 export function ExpenseFormScreen({ navigation, route }: Props) {
   const expenseId = route.params?.expenseId;
@@ -39,6 +70,7 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
   } = useExpenseForm(expenseId);
   const [categoryMenuVisible, setCategoryMenuVisible] = useState(false);
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
   const theme = useTheme();
 
   useEffect(() => {
@@ -73,20 +105,16 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
         style={[styles.safeArea, { backgroundColor: theme.colors.background }]}
       >
         <View style={styles.container}>
-          <Card mode="outlined" style={styles.card}>
-            <Card.Content style={styles.content}>
-              <Text variant="headlineSmall">No se pudo cargar el gasto</Text>
-              <Text
-                variant="bodyMedium"
-                style={{ color: theme.colors.error }}
-              >
-                {loadError}
-              </Text>
-              <Button mode="contained" onPress={() => navigation.goBack()}>
-                Volver
-              </Button>
-            </Card.Content>
-          </Card>
+          <StateCard
+            variant="error"
+            icon="alert-circle-outline"
+            title="No se pudo cargar el gasto"
+            message={loadError ?? 'Inténtalo de nuevo.'}
+            actionIcon="arrow-left"
+            actionMode="contained"
+            actionLabel="Volver"
+            onAction={() => navigation.goBack()}
+          />
         </View>
       </SafeAreaView>
     );
@@ -108,6 +136,28 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
     }
   };
 
+  const showDatePicker = () => {
+    Keyboard.dismiss();
+    setDatePickerVisible(true);
+  };
+
+  const hideDatePicker = () => {
+    setDatePickerVisible(false);
+  };
+
+  const handleDateChange = (_event: unknown, selectedDate: Date) => {
+    hideDatePicker();
+
+    const year = selectedDate.getFullYear();
+    const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+    const day = String(selectedDate.getDate()).padStart(2, '0');
+    setField('date', `${year}-${month}-${day}`);
+  };
+
+  const handleDateDismiss = () => {
+    hideDatePicker();
+  };
+
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.colors.background }]}
@@ -122,21 +172,43 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               {isEditing ? 'Editar gasto' : 'Nuevo gasto'}
             </Text>
 
-            <TextInput
+            <TouchableOpacity
               testID="input-fecha"
-              label="Fecha"
-              mode="outlined"
-              maxLength={10}
-              value={values.date}
-              onChangeText={(text) => setField('date', text)}
-              placeholder="AAAA-MM-DD"
-              error={Boolean(fieldErrors.date)}
-            />
+              style={styles.dateField}
+              onPress={showDatePicker}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Seleccionar fecha"
+            >
+              <TextInput
+                label="Fecha"
+                mode="outlined"
+                editable={false}
+                pointerEvents="none"
+                value={values.date}
+                placeholder="AAAA-MM-DD"
+                error={Boolean(fieldErrors.date)}
+                style={styles.dateInput}
+                right={
+                  <TextInput.Icon
+                    icon="calendar"
+                    accessibilityLabel="Seleccionar fecha"
+                    forceTextInputFocus={false}
+                    onPress={showDatePicker}
+                    color={
+                      fieldErrors.date
+                        ? theme.colors.error
+                        : theme.colors.onSurfaceVariant
+                    }
+                  />
+                }
+              />
+            </TouchableOpacity>
             <HelperText
               type={fieldErrors.date ? 'error' : 'info'}
               visible
             >
-              {fieldErrors.date ?? 'Formato AAAA-MM-DD. Ejemplo: 2026-11-22.'}
+              {fieldErrors.date ?? 'Toca para seleccionar la fecha.'}
             </HelperText>
 
             <TextInput
@@ -148,6 +220,12 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               value={values.description}
               onChangeText={(text) => setField('description', text)}
               error={Boolean(fieldErrors.description)}
+              style={[
+                styles.textInput,
+                fieldErrors.description && {
+                  borderColor: theme.colors.error,
+                },
+              ]}
             />
             <HelperText
               type={fieldErrors.description ? 'error' : 'info'}
@@ -164,6 +242,12 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               value={values.amount}
               onChangeText={(text) => setField('amount', text)}
               error={Boolean(fieldErrors.amount)}
+              style={[
+                styles.textInput,
+                fieldErrors.amount && {
+                  borderColor: theme.colors.error,
+                },
+              ]}
             />
             <HelperText
               type={fieldErrors.amount ? 'error' : 'info'}
@@ -190,14 +274,14 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               }
             >
               <Menu.Item
-              testID="menu-sin-categoria"
-              leadingIcon="close-circle-outline"
-              title="Sin categoría"
-              onPress={() => {
-                setField('categoryId', '');
-                setCategoryMenuVisible(false);
-              }}
-            />
+                testID="menu-sin-categoria"
+                leadingIcon="close-circle-outline"
+                title="Sin categoría"
+                onPress={() => {
+                  setField('categoryId', '');
+                  setCategoryMenuVisible(false);
+                }}
+              />
               {categories.map((category) => (
                 <Menu.Item
                   key={category.id}
@@ -224,26 +308,26 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
 
             <View style={styles.actions}>
               <Button
-              testID="btn-submit"
-              mode="contained"
-              loading={saving}
-              disabled={saving || deleting}
-              onPress={handleSave}
-            >
-              {isEditing ? 'Actualizar gasto' : 'Guardar gasto'}
-            </Button>
+                testID="btn-submit"
+                mode="contained"
+                loading={saving}
+                disabled={saving || deleting}
+                onPress={handleSave}
+              >
+                {isEditing ? 'Actualizar gasto' : 'Guardar gasto'}
+              </Button>
 
               {isEditing ? (
                 <Button
-              testID="btn-eliminar"
-              mode="outlined"
-              textColor={theme.colors.error}
-              loading={deleting}
-              disabled={saving || deleting}
-              onPress={() => setDeleteDialogVisible(true)}
-            >
-              Eliminar gasto
-            </Button>
+                  testID="btn-eliminar"
+                  mode="outlined"
+                  textColor={theme.colors.error}
+                  loading={deleting}
+                  disabled={saving || deleting}
+                  onPress={() => setDeleteDialogVisible(true)}
+                >
+                  Eliminar gasto
+                </Button>
               ) : null}
             </View>
           </Card.Content>
@@ -262,11 +346,16 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
             </Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setDeleteDialogVisible(false)}>
+            <Button
+              mode="outlined"
+              onPress={() => setDeleteDialogVisible(false)}
+            >
               Cancelar
             </Button>
             <Button
-              textColor={theme.colors.error}
+              mode="contained"
+              buttonColor={theme.colors.error}
+              textColor={theme.colors.onError}
               onPress={async () => {
                 setDeleteDialogVisible(false);
                 await handleDelete();
@@ -276,6 +365,20 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
             </Button>
           </Dialog.Actions>
         </Dialog>
+
+        {datePickerVisible && (
+          <DateTimePicker
+            testID="date-picker"
+            value={toDatePickerValue(values.date)}
+            mode="date"
+            display="default"
+            onValueChange={handleDateChange}
+            onDismiss={handleDateDismiss}
+            locale="es-CO"
+            minimumDate={new Date(1900, 0, 1)}
+            maximumDate={new Date(2100, 11, 31)}
+          />
+        )}
       </Portal>
     </SafeAreaView>
   );
@@ -304,6 +407,15 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: 4,
+  },
+  textInput: {
+    marginBottom: 8,
+  },
+  dateField: {
+    alignSelf: 'stretch',
+  },
+  dateInput: {
+    paddingVertical: 12,
   },
   actions: {
     gap: 12,

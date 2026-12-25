@@ -32,6 +32,35 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 2,
+    up: async (database) => {
+      await database.execAsync('BEGIN IMMEDIATE;');
+
+      try {
+        const existing = await database.getFirstAsync<{ count: number }>(
+          'SELECT COUNT(*) AS count FROM categories;',
+        );
+
+        if ((existing?.count ?? 0) === 0) {
+          await database.execAsync(`
+            INSERT INTO categories (name) VALUES
+              ('Alimentación'),
+              ('Vivienda'),
+              ('Transporte'),
+              ('Servicios'),
+              ('Salud'),
+              ('Otros');
+          `);
+        }
+
+        await database.execAsync('COMMIT;');
+      } catch (error) {
+        await database.execAsync('ROLLBACK;');
+        throw error;
+      }
+    },
+  },
 ];
 
 export async function runMigrations() {

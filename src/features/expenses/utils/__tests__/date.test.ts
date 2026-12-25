@@ -1,6 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { formatMonthName, parseExpenseDate, toMonthKey } from '../date';
+import {
+  formatMonthName,
+  parseExpenseDate,
+  shiftMonthKey,
+  toMonthKey,
+} from '../date';
 
 describe('parseExpenseDate', () => {
   it.each([
@@ -55,5 +60,16 @@ describe('formatMonthName', () => {
   it('devuelve el valor original si el período no es válido', () => {
     expect(formatMonthName('2026-13')).toBe('2026-13');
     expect(formatMonthName('noviembre')).toBe('noviembre');
+  });
+});
+
+describe('shiftMonthKey', () => {
+  it('moves month boundaries without changing the civil-day format', () => {
+    expect(shiftMonthKey('2026-01', -1)).toBe('2025-12');
+    expect(shiftMonthKey('2026-12', 1)).toBe('2027-01');
+  });
+
+  it('returns an invalid key unchanged', () => {
+    expect(shiftMonthKey('2026-13', 1)).toBe('2026-13');
   });
 });

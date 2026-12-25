@@ -1,28 +1,44 @@
 import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
+  ActivityIndicator,
   Button,
   Card,
   Dialog,
   FAB,
+  Menu,
   Portal,
   Text,
   useTheme,
 } from 'react-native-paper';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { RootStackParamList } from '@app/navigation/AppNavigator';
+import type {
+  MainTabParamList,
+  RootStackParamList,
+} from '@app/navigation/AppNavigator';
 import type { ExpenseWithCategory } from '@database/repositories/ExpenseRepository';
+import {
+  CategoryBreakdownCard,
+  StateCard,
+} from '@features/expenses/components';
 import { useExpensesList } from '@features/expenses/hooks';
 import {
   currentMonthKey,
   formatCurrency,
   formatMonthName,
+  shiftMonthKey,
+  summarizeByCategory,
 } from '@features/expenses/utils';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Expenses'>;
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Home'>,
+  NativeStackScreenProps<RootStackParamList, 'MainTabs'>
+>;
 
 export function ExpensesScreen({ navigation }: Props) {
   const theme = useTheme();
@@ -39,6 +55,7 @@ export function ExpensesScreen({ navigation }: Props) {
   } = useExpensesList(month);
   const [expenseToDelete, setExpenseToDelete] =
     useState<ExpenseWithCategory | null>(null);
+  const [monthMenuVisible, setMonthMenuVisible] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -54,7 +71,11 @@ export function ExpensesScreen({ navigation }: Props) {
   );
 
   const total = monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const categoryBreakdown = summarizeByCategory(monthlyExpenses);
   const showSummary = expenses.length > 0 || (!loading && !error);
+  const monthOptions = Array.from({ length: 24 }, (_, index) =>
+    shiftMonthKey(currentMonthKey(), -index),
+  );
 
   return (
     <SafeAreaView
@@ -72,61 +93,85 @@ export function ExpensesScreen({ navigation }: Props) {
                   Gastos del hogar
                 </Text>
               </View>
-              <Button
-                icon="history"
-                mode="outlined"
-                onPress={() => navigation.navigate('History')}
-              >
-                Histórico
-              </Button>
             </View>
             <Text
               variant="bodyLarge"
               style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
             >
-              Total del mes actual y lista completa de movimientos.
+              Tus gastos, organizados por mes y categoría.
             </Text>
 
             {showSummary ? (
-              <Card mode="outlined" style={styles.summaryCard}>
-                <Card.Content style={styles.summaryContent}>
-                  <Text variant="titleMedium">{formatMonthName(month)}</Text>
-                  <Text
-                    variant="labelLarge"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    Total del mes
-                  </Text>
-                  <Text variant="headlineSmall">{formatCurrency(total)}</Text>
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    {monthlyExpenses.length}{' '}
-                    {monthlyExpenses.length === 1 ? 'gasto' : 'gastos'} del mes
-                  </Text>
-                </Card.Content>
-              </Card>
+              <>
+                <Menu
+                  visible={monthMenuVisible}
+                  onDismiss={() => setMonthMenuVisible(false)}
+                  anchor={
+                    <Button
+                      mode="outlined"
+                      icon="calendar-month-outline"
+                      onPress={() => setMonthMenuVisible(true)}
+                      accessibilityLabel={`Mes seleccionado: ${formatMonthName(month)}`}
+                    >
+                      {formatMonthName(month)}
+                    </Button>
+                  }
+                >
+                  {monthOptions.map((option) => (
+                    <Menu.Item
+                      key={option}
+                      leadingIcon={option === month ? 'check' : undefined}
+                      title={formatMonthName(option)}
+                      onPress={() => {
+                        setMonth(option);
+                        setMonthMenuVisible(false);
+                      }}
+                    />
+                  ))}
+                </Menu>
+                <Card
+                  mode="contained"
+                  style={[
+                    styles.summaryCard,
+                    { backgroundColor: theme.colors.primary },
+                  ]}
+                >
+                  <Card.Content style={styles.summaryContent}>
+                    <Text
+                      variant="labelLarge"
+                      style={{ color: theme.colors.onPrimary }}
+                    >
+                      Total del mes
+                    </Text>
+                    <Text
+                      variant="headlineSmall"
+                      style={[styles.total, { color: theme.colors.onPrimary }]}
+                    >
+                      {formatCurrency(total)}
+                    </Text>
+                    <Text
+                      variant="bodyMedium"
+                      style={{ color: theme.colors.onPrimary }}
+                    >
+                      {monthlyExpenses.length}{' '}
+                      {monthlyExpenses.length === 1 ? 'gasto' : 'gastos'} del mes
+                    </Text>
+                  </Card.Content>
+                </Card>
+                <CategoryBreakdownCard breakdown={categoryBreakdown} />
+              </>
             ) : null}
 
             {error ? (
-              <Card mode="outlined" style={styles.errorCard}>
-                <Card.Content style={styles.errorContent}>
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: theme.colors.error }}
-                  >
-                    {error}
-                  </Text>
-                  <Button
-                    icon="refresh"
-                    mode="outlined"
-                    onPress={() => void loadExpenses()}
-                  >
-                    Reintentar
-                  </Button>
-                </Card.Content>
-              </Card>
+              <StateCard
+                variant="error"
+                icon="alert-circle-outline"
+                title="No se pudieron cargar los gastos"
+                message={error}
+                actionIcon="refresh"
+                actionLabel="Reintentar"
+                onAction={() => void loadExpenses()}
+              />
             ) : null}
           </View>
         }
@@ -150,7 +195,7 @@ export function ExpensesScreen({ navigation }: Props) {
               <Button
                 testID="btn-editar"
                 icon="pencil-outline"
-                mode="text"
+                mode="outlined"
                 onPress={() =>
                   navigation.navigate('ExpenseForm', { expenseId: item.id })
                 }
@@ -160,7 +205,7 @@ export function ExpensesScreen({ navigation }: Props) {
               <Button
                 testID="btn-eliminar"
                 icon="trash-can-outline"
-                mode="text"
+                mode="outlined"
                 textColor={theme.colors.error}
                 loading={deletingId === item.id}
                 disabled={deletingId === item.id}
@@ -174,22 +219,15 @@ export function ExpensesScreen({ navigation }: Props) {
         ListEmptyComponent={
           loading ? (
             <View style={styles.loadingState}>
+              <ActivityIndicator />
               <Text variant="bodyMedium">Cargando gastos...</Text>
             </View>
           ) : error ? null : (
-            <Card mode="outlined" style={styles.emptyCard}>
-              <Card.Content style={styles.emptyContent}>
-                <Text variant="titleMedium">
-                  No hay gastos registrados
-                </Text>
-                <Text
-                  variant="bodyMedium"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  Crea el primer gasto para empezar a registrar movimientos.
-                </Text>
-              </Card.Content>
-            </Card>
+            <StateCard
+              icon="receipt-text-outline"
+              title="No hay gastos registrados"
+              message="Crea el primer gasto para empezar a registrar movimientos."
+            />
           )
         }
       />
@@ -198,7 +236,7 @@ export function ExpensesScreen({ navigation }: Props) {
         testID="fab-nuevo-gasto"
         icon="plus"
         label="Nuevo gasto"
-        style={[styles.fab, { bottom: 24 + insets.bottom }]}
+        style={[styles.fab, { bottom: 80 + insets.bottom }]}
         onPress={() => navigation.navigate('ExpenseForm')}
       />
 
@@ -211,14 +249,21 @@ export function ExpensesScreen({ navigation }: Props) {
           <Dialog.Content>
             <Text variant="bodyMedium">
               {expenseToDelete
-                ? `Eliminar "${expenseToDelete.description}"?`
-                : 'Eliminar este gasto?'}
+                ? `¿Eliminar "${expenseToDelete.description}"?`
+                : '¿Eliminar este gasto?'}
             </Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setExpenseToDelete(null)}>Cancelar</Button>
             <Button
-              textColor={theme.colors.error}
+              mode="outlined"
+              onPress={() => setExpenseToDelete(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              mode="contained"
+              buttonColor={theme.colors.error}
+              textColor={theme.colors.onError}
               onPress={async () => {
                 if (!expenseToDelete) {
                   return;
@@ -244,7 +289,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 24,
-    paddingBottom: 120,
+    paddingBottom: 100,
     gap: 16,
   },
   header: {
@@ -266,16 +311,13 @@ const styles = StyleSheet.create({
     maxWidth: 420,
   },
   summaryCard: {
-    borderRadius: 8,
+    borderRadius: 16,
   },
   summaryContent: {
     gap: 6,
   },
-  errorCard: {
-    borderRadius: 8,
-  },
-  errorContent: {
-    gap: 12,
+  total: {
+    fontWeight: '700',
   },
   expenseCard: {
     borderRadius: 8,
@@ -293,16 +335,11 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  emptyCard: {
-    borderRadius: 8,
-  },
-  emptyContent: {
-    gap: 8,
-  },
   loadingState: {
     alignItems: 'center',
+    gap: 12,
     justifyContent: 'center',
-    minHeight: 120,
+    minHeight: 160,
   },
   fab: {
     position: 'absolute',

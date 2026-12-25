@@ -1,32 +1,63 @@
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useTheme } from 'react-native-paper';
 
 import {
+  CategoriesScreen,
   ExpenseFormScreen,
-  ExpensesScreen,
   ExportScreen,
-  HistoryScreen,
   MonthDetailScreen,
 } from '@features/expenses';
+import { MainTabs } from './MainTabs';
 
 export type RootStackParamList = {
-  Expenses: undefined;
+  MainTabs: undefined;
   ExpenseForm: { expenseId?: number } | undefined;
-  History: undefined;
   MonthDetail: { month: string };
+  Categories: undefined;
   Export: undefined;
+};
+
+export type MainTabParamList = {
+  Home: undefined;
+  History: undefined;
+  Summary: undefined;
+  More: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export function AppNavigator() {
+  const theme = useTheme();
+  const navigationTheme = {
+    ...DefaultTheme,
+    dark: theme.dark,
+    colors: {
+      ...DefaultTheme.colors,
+      primary: theme.colors.primary,
+      background: theme.colors.background,
+      card: theme.colors.surface,
+      text: theme.colors.onSurface,
+      border: theme.colors.outlineVariant,
+      notification: theme.colors.error,
+    },
+  };
+
   return (
-    <NavigationContainer>
-      <Stack.Navigator initialRouteName="Expenses">
+    <NavigationContainer theme={navigationTheme}>
+      <Stack.Navigator
+        initialRouteName="MainTabs"
+        screenOptions={{
+          contentStyle: { backgroundColor: theme.colors.background },
+          headerStyle: { backgroundColor: theme.colors.surface },
+          headerTintColor: theme.colors.onSurface,
+          headerTitleStyle: { fontWeight: '600' },
+        }}
+      >
         <Stack.Screen
-          name="Expenses"
-          component={ExpensesScreen}
-          options={{ title: 'Gastos' }}
+          name="MainTabs"
+          component={MainTabs}
+          options={{ headerShown: false }}
         />
         <Stack.Screen
           name="ExpenseForm"
@@ -34,16 +65,14 @@ export function AppNavigator() {
           options={{ title: 'Nuevo gasto' }}
         />
         <Stack.Screen
-          name="History"
-          component={HistoryScreen}
-          options={{ title: 'Historico' }}
-        />
-        <Stack.Screen
           name="MonthDetail"
           component={MonthDetailScreen}
-          options={({ route }) => ({
-            title: `Gastos del mes`,
-          })}
+          options={{ title: 'Gastos del mes' }}
+        />
+        <Stack.Screen
+          name="Categories"
+          component={CategoriesScreen}
+          options={{ title: 'Categorías' }}
         />
         <Stack.Screen
           name="Export"

@@ -1,133 +1,183 @@
-import { useCallback } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { SectionList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Button, Card, Text, useTheme } from 'react-native-paper';
+import {
+  ActivityIndicator,
+  Card,
+  Icon,
+  Text,
+  TextInput,
+  useTheme,
+} from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { RootStackParamList } from '@app/navigation/AppNavigator';
-import { useMonthlyHistory } from '@features/expenses/hooks';
-import { formatCurrency, formatMonthName } from '@features/expenses/utils';
+import type {
+  MainTabParamList,
+  RootStackParamList,
+} from '@app/navigation/AppNavigator';
+import type { ExpenseWithCategory } from '@database/repositories/ExpenseRepository';
+import { StateCard } from '@features/expenses/components';
+import { useExpensesList } from '@features/expenses/hooks';
+import {
+  currentDate,
+  formatCurrency,
+  parseExpenseDate,
+} from '@features/expenses/utils';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'History'>;
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'History'>,
+  NativeStackScreenProps<RootStackParamList, 'MainTabs'>
+>;
+
+type HistorySection = {
+  title: string;
+  data: ExpenseWithCategory[];
+};
 
 export function HistoryScreen({ navigation }: Props) {
   const theme = useTheme();
-  const { error, loading, summaries, loadMonthlySummaries } =
-    useMonthlyHistory();
+  const { error, expenses, loadExpenses, loading } = useExpensesList();
+  const [query, setQuery] = useState('');
 
   useFocusEffect(
     useCallback(() => {
-      void loadMonthlySummaries();
-    }, [loadMonthlySummaries]),
+      void loadExpenses();
+    }, [loadExpenses]),
   );
 
-  const totalAllMonths = summaries.reduce((sum, summary) => sum + summary.total, 0);
-  const showSummary = summaries.length > 0 || (!loading && !error);
+  const filteredExpenses = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase('es-CO');
+
+    if (!normalizedQuery) {
+      return expenses;
+    }
+
+    return expenses.filter((expense) =>
+      [
+        expense.description,
+        expense.categoryName ?? 'Sin categoría',
+        expense.date,
+        formatCurrency(expense.amount),
+      ].some((value) => value.toLocaleLowerCase('es-CO').includes(normalizedQuery)),
+    );
+  }, [expenses, query]);
+
+  const sections = useMemo(() => groupByDate(filteredExpenses), [filteredExpenses]);
 
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.colors.background }]}
     >
-      <FlatList
-        data={summaries}
-        keyExtractor={(item) => item.month}
-        contentContainerStyle={styles.listContent}
+      <SectionList
+        sections={sections}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={styles.content}
+        stickySectionHeadersEnabled={false}
         ListHeaderComponent={
           <View style={styles.header}>
             <Text variant="headlineMedium" style={styles.title}>
-              Histórico mensual
+              Histórico
             </Text>
-
-            {showSummary ? (
-              <Card mode="outlined" style={styles.summaryCard}>
-                <Card.Content style={styles.summaryContent}>
-                  <Text
-                    variant="labelLarge"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    Total histórico
-                  </Text>
-                  <Text variant="headlineSmall">
-                    {formatCurrency(totalAllMonths)}
-                  </Text>
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    {summaries.length}{' '}
-                    {summaries.length === 1 ? 'mes' : 'meses'} con gastos
-                  </Text>
-                </Card.Content>
-              </Card>
-            ) : null}
-
+            <Text
+              variant="bodyMedium"
+              style={{ color: theme.colors.onSurfaceVariant }}
+            >
+              Encuentra un gasto por nombre, categoría, fecha o valor.
+            </Text>
+            <TextInput
+              testID="history-search"
+              accessibilityLabel="Buscar gastos"
+              mode="outlined"
+              placeholder="Buscar en tus gastos"
+              value={query}
+              onChangeText={setQuery}
+              left={<TextInput.Icon icon="magnify" />}
+              right={
+                query ? (
+                  <TextInput.Icon
+                    accessibilityLabel="Limpiar búsqueda"
+                    icon="close"
+                    onPress={() => setQuery('')}
+                  />
+                ) : undefined
+              }
+            />
             {error ? (
-              <Card mode="outlined" style={styles.errorCard}>
-                <Card.Content style={styles.errorContent}>
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: theme.colors.error }}
-                  >
-                    {error}
-                  </Text>
-                  <Button
-                    icon="refresh"
-                    mode="outlined"
-                    onPress={() => void loadMonthlySummaries()}
-                  >
-                    Reintentar
-                  </Button>
-                </Card.Content>
-              </Card>
+              <StateCard
+                variant="error"
+                icon="alert-circle-outline"
+                title="No se pudo cargar el histórico"
+                message={error}
+                actionIcon="refresh"
+                actionLabel="Reintentar"
+                onAction={() => void loadExpenses()}
+              />
             ) : null}
           </View>
         }
+        renderSectionHeader={({ section }) => (
+          <Text
+            variant="titleMedium"
+            style={[styles.sectionTitle, { color: theme.colors.primary }]}
+          >
+            {section.title}
+          </Text>
+        )}
         renderItem={({ item }) => (
           <Card
             mode="outlined"
-            style={styles.monthCard}
+            style={styles.expenseCard}
             onPress={() =>
-              navigation.navigate('MonthDetail', { month: item.month })
+              navigation.navigate('ExpenseForm', { expenseId: item.id })
             }
           >
-            <Card.Content style={styles.monthContent}>
-              <View style={styles.monthHeader}>
-                <View style={styles.monthText}>
-                  <Text variant="titleMedium">
-                    {formatMonthName(item.month)}
-                  </Text>
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    {item.count} {item.count === 1 ? 'gasto' : 'gastos'}
-                  </Text>
-                </View>
-                <Text variant="titleMedium">
-                  {formatCurrency(item.total)}
+            <Card.Content style={styles.expenseRow}>
+              <View
+                style={[
+                  styles.expenseIcon,
+                  { backgroundColor: theme.colors.primaryContainer },
+                ]}
+              >
+                <Icon
+                  source="receipt-text-outline"
+                  size={22}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View style={styles.expenseText}>
+                <Text variant="titleSmall">{item.description}</Text>
+                <Text
+                  variant="bodySmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  {item.categoryName ?? 'Sin categoría'}
                 </Text>
               </View>
+              <Text variant="titleSmall">{formatCurrency(item.amount)}</Text>
             </Card.Content>
           </Card>
         )}
         ListEmptyComponent={
           loading ? (
-            <View style={styles.loadingState}>
-              <Text variant="bodyMedium">Cargando histórico...</Text>
+            <View style={styles.empty}>
+              <ActivityIndicator />
+              <Text variant="bodyMedium">Cargando gastos...</Text>
             </View>
-          ) : error ? null : (
-            <Card mode="outlined" style={styles.emptyCard}>
-              <Card.Content style={styles.emptyContent}>
-                <Text variant="titleMedium">No hay meses con gastos</Text>
-                <Text
-                  variant="bodyMedium"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  Crea gastos para visualizar el histórico mensual.
-                </Text>
-              </Card.Content>
-            </Card>
+          ) : error ? null : query.trim() ? (
+            <StateCard
+              icon="magnify"
+              title="No encontramos coincidencias"
+              message="Prueba con otra palabra, fecha o valor."
+            />
+          ) : (
+            <StateCard
+              icon="calendar-month-outline"
+              title="Aún no hay gastos"
+              message="Los gastos que registres aparecerán aquí, ordenados por fecha."
+            />
           )
         }
       />
@@ -135,58 +185,96 @@ export function HistoryScreen({ navigation }: Props) {
   );
 }
 
+function groupByDate(expenses: ExpenseWithCategory[]): HistorySection[] {
+  const sections = new Map<string, ExpenseWithCategory[]>();
+
+  for (const expense of expenses) {
+    const title = formatDateHeading(expense.date);
+    const items = sections.get(title);
+
+    if (items) {
+      items.push(expense);
+    } else {
+      sections.set(title, [expense]);
+    }
+  }
+
+  return Array.from(sections, ([title, data]) => ({ title, data }));
+}
+
+function formatDateHeading(value: string): string {
+  if (!parseExpenseDate(value).valid) {
+    return `Fecha no válida · ${value.slice(0, 40)}`;
+  }
+
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  const today = currentDate();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayKey = `${yesterday.getFullYear()}-${String(
+    yesterday.getMonth() + 1,
+  ).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+  if (value === today) {
+    return 'Hoy';
+  }
+
+  if (value === yesterdayKey) {
+    return 'Ayer';
+  }
+
+  return new Intl.DateTimeFormat('es-CO', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  listContent: {
-    padding: 24,
-    paddingBottom: 24,
-    gap: 16,
+  content: {
+    gap: 10,
+    padding: 20,
+    paddingBottom: 28,
   },
   header: {
     gap: 12,
+    marginBottom: 8,
   },
   title: {
     fontWeight: '700',
   },
-  summaryCard: {
-    borderRadius: 8,
+  sectionTitle: {
+    marginBottom: 8,
+    marginTop: 8,
   },
-  summaryContent: {
-    gap: 6,
+  expenseCard: {
+    borderRadius: 12,
+    marginBottom: 8,
   },
-  errorCard: {
-    borderRadius: 8,
-  },
-  errorContent: {
-    gap: 12,
-  },
-  monthCard: {
-    borderRadius: 8,
-  },
-  monthContent: {
-    paddingBottom: 8,
-  },
-  monthHeader: {
-    alignItems: 'flex-start',
+  expenseRow: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: 12,
-    justifyContent: 'space-between',
   },
-  monthText: {
-    flex: 1,
-    gap: 2,
-  },
-  emptyCard: {
-    borderRadius: 8,
-  },
-  emptyContent: {
-    gap: 8,
-  },
-  loadingState: {
+  expenseIcon: {
     alignItems: 'center',
+    borderRadius: 24,
+    height: 48,
     justifyContent: 'center',
-    minHeight: 120,
+    width: 48,
+  },
+  expenseText: {
+    flex: 1,
+    gap: 3,
+  },
+  empty: {
+    alignItems: 'center',
+    gap: 12,
+    justifyContent: 'center',
+    minHeight: 180,
   },
 });

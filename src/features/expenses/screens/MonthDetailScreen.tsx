@@ -2,15 +2,18 @@ import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Button, Card, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Card, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
+import {
+  CategoryBreakdownCard,
+  StateCard,
+} from '@features/expenses/components';
 import { useMonthDetail } from '@features/expenses/hooks';
 import {
   formatCurrency,
   formatMonthName,
-  formatPercentage,
   summarizeByCategory,
 } from '@features/expenses/utils';
 
@@ -69,48 +72,18 @@ export function MonthDetailScreen({ route }: Props) {
             ) : null}
 
             {error ? (
-              <Card mode="outlined" style={styles.errorCard}>
-                <Card.Content style={styles.errorContent}>
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: theme.colors.error }}
-                  >
-                    {error}
-                  </Text>
-                  <Button
-                    icon="refresh"
-                    mode="outlined"
-                    onPress={() => void loadMonthExpenses()}
-                  >
-                    Reintentar
-                  </Button>
-                </Card.Content>
-              </Card>
+              <StateCard
+                variant="error"
+                icon="alert-circle-outline"
+                title="No se pudieron cargar los gastos del mes"
+                message={error}
+                actionIcon="refresh"
+                actionLabel="Reintentar"
+                onAction={() => void loadMonthExpenses()}
+              />
             ) : null}
 
-            {breakdown.length > 0 ? (
-              <Card mode="outlined" style={styles.breakdownCard}>
-                <Card.Content style={styles.breakdownContent}>
-                  <Text variant="titleMedium">Por categoría</Text>
-                  {breakdown.map((item) => (
-                    <View key={item.name} style={styles.breakdownRow}>
-                      <View style={styles.breakdownText}>
-                        <Text variant="bodyMedium">{item.name}</Text>
-                        <Text
-                          variant="bodySmall"
-                          style={{ color: theme.colors.onSurfaceVariant }}
-                        >
-                          {formatPercentage(item.percentage)}
-                        </Text>
-                      </View>
-                      <Text variant="bodyMedium">
-                        {formatCurrency(item.total)}
-                      </Text>
-                    </View>
-                  ))}
-                </Card.Content>
-              </Card>
-            ) : null}
+            <CategoryBreakdownCard breakdown={breakdown} />
           </View>
         }
         renderItem={({ item }) => (
@@ -123,7 +96,7 @@ export function MonthDetailScreen({ route }: Props) {
                     variant="bodySmall"
                     style={{ color: theme.colors.onSurfaceVariant }}
                   >
-                    {item.date} - {item.categoryName ?? 'Sin categoría'}
+                    {item.date} - {item.categoryName ?? 'Sin categorÃ­a'}
                   </Text>
                 </View>
                 <Text variant="titleMedium">{formatCurrency(item.amount)}</Text>
@@ -134,22 +107,15 @@ export function MonthDetailScreen({ route }: Props) {
         ListEmptyComponent={
           loading ? (
             <View style={styles.loadingState}>
+              <ActivityIndicator />
               <Text variant="bodyMedium">Cargando gastos...</Text>
             </View>
           ) : error ? null : (
-            <Card mode="outlined" style={styles.emptyCard}>
-              <Card.Content style={styles.emptyContent}>
-                <Text variant="titleMedium">
-                  No hay gastos en {monthName}
-                </Text>
-                <Text
-                  variant="bodyMedium"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  Este mes no tiene registros de gastos.
-                </Text>
-              </Card.Content>
-            </Card>
+            <StateCard
+              icon="calendar-remove-outline"
+              title={`No hay gastos en ${monthName}`}
+              message="Este mes no tiene registros de gastos."
+            />
           )
         }
       />
@@ -178,28 +144,6 @@ const styles = StyleSheet.create({
   summaryContent: {
     gap: 6,
   },
-  errorCard: {
-    borderRadius: 8,
-  },
-  errorContent: {
-    gap: 12,
-  },
-  breakdownCard: {
-    borderRadius: 8,
-  },
-  breakdownContent: {
-    gap: 10,
-  },
-  breakdownRow: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: 12,
-    justifyContent: 'space-between',
-  },
-  breakdownText: {
-    flex: 1,
-    gap: 2,
-  },
   expenseCard: {
     borderRadius: 8,
   },
@@ -216,15 +160,10 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  emptyCard: {
-    borderRadius: 8,
-  },
-  emptyContent: {
-    gap: 8,
-  },
   loadingState: {
     alignItems: 'center',
+    gap: 12,
     justifyContent: 'center',
-    minHeight: 120,
+    minHeight: 160,
   },
 });

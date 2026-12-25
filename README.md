@@ -5,17 +5,20 @@ Aplicación Android offline para registrar, editar y consultar los gastos del ho
 ## Funciones actuales
 
 - Alta, edición y eliminación de gastos con confirmación.
-- Fecha civil estricta en formato `AAAA-MM-DD`, con validación de calendario real.
+- Selección de fecha con calendario nativo (Android) y almacenamiento como fecha civil estricta `AAAA-MM-DD`.
 - Valor en pesos colombianos enteros (sin decimales en la entrada).
-- Portada con el total del mes actual y la lista completa de movimientos.
-- Histórico mensual ordenado, con total por mes y detalle de cada mes.
-- Desglose por categoría dentro del detalle mensual, incluyendo “Sin categoría”.
+- Inicio con selección de mes, total, desglose por categoría y gastos registrados.
+- Histórico de gastos agrupado por fecha, con búsqueda por descripción, categoría, fecha o valor.
+- Resumen mensual y detalle de gastos por categoría.
+- Gestión de categorías con seis categorías iniciales en una instalación nueva.
+- Exportación local CSV compatible con Excel, mediante el menú nativo para compartir/guardar.
+- Tema seleccionable (claro, oscuro o el del dispositivo), guardado localmente.
 - Persistencia local con Expo SQLite, sin servicios externos.
 
 ## Pendiente o fuera de alcance
 
-- Exportación a Excel: la pantalla continúa como placeholder; la decisión se pospuso.
-- Gestión de categorías: no existe una pantalla para crearlas; los gastos nuevos se guardan como “Sin categoría” salvo que existan categorías en la base.
+- La exportación genera CSV, no un libro `.xlsx`; el archivo se puede abrir con Excel.
+- En una base existente con categorías, la migración conserva esas categorías y no agrega las seis iniciales.
 - Ingresos, saldo disponible, ahorro, deuda, presupuestos y comparaciones entre meses: no implementados.
 
 ## Requisitos
@@ -59,9 +62,11 @@ npm test
 - `test` ejecuta `jest` con el preset `jest-expo`.
 - No hay configuración de lint en el proyecto.
 
-Las pruebas cubren lógica pura de fechas, importes y desglose por categoría. No se ejecutan pruebas de repositorio contra SQLite nativo porque `expo-sqlite` no corre en Node; la verificación de consultas y del flujo Android es manual y requiere emulador o dispositivo.
+Las pruebas cubren lógica pura de fechas, importes, exportación CSV y desglose por categoría. No se ejecutan pruebas de repositorio contra SQLite nativo porque `expo-sqlite` no corre en Node; la verificación de consultas y del flujo Android es manual y requiere emulador o dispositivo.
 
-En esta etapa, `npx expo-doctor` reporta tres condiciones preexistentes pendientes: `app.json` contiene `android.minSdkVersion` y `android.targetSdkVersion`, que el esquema de SDK 56 rechaza; Expo 56.0.8, Expo SQLite 56.0.4 y React Native Screens 4.25.2 no coinciden con las versiones de parche/minor recomendadas por SDK 56; y Expo Doctor señala una regresión de memoria de Hermes en esta combinación de SDK 56. No se actualizaron el SDK ni la configuración nativa como parte de este plan. No fue posible compilar o ejecutar en un dispositivo porque este entorno no tiene JDK ni Android SDK.
+La app usa Expo SDK 56. La validación visual se realizó con Expo Go en un emulador Android; no se generó un APK.
+
+Antes de una compilación APK, `npx expo-doctor` debe revisarse: actualmente detecta `android.minSdkVersion` y `android.targetSdkVersion` como campos inválidos del `app.json`, y señala una regresión de memoria de Hermes en Expo SDK 56. El chequeo remoto de metadatos de React Native Directory no pudo completarse por una respuesta del servidor. No se actualizaron SDK ni configuración nativa automáticamente.
 
 ## Reglas de datos
 

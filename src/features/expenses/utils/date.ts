@@ -60,6 +60,31 @@ export function currentMonthKey(): string {
   return currentDate().slice(0, 7);
 }
 
+export function shiftMonthKey(month: string, offset: number): string {
+  const match = MONTH_PATTERN.exec(month);
+
+  if (!match || !Number.isInteger(offset)) {
+    return month;
+  }
+
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+
+  if (year < 1 || monthIndex < 0 || monthIndex > 11) {
+    return month;
+  }
+
+  const absoluteMonth = year * 12 + monthIndex + offset;
+  const shiftedYear = Math.floor(absoluteMonth / 12);
+  const shiftedMonth = absoluteMonth - shiftedYear * 12;
+
+  if (shiftedYear < 1 || shiftedYear > 9999) {
+    return month;
+  }
+
+  return `${String(shiftedYear).padStart(4, '0')}-${pad(shiftedMonth + 1)}`;
+}
+
 export function toMonthKey(date: string): string {
   return date.slice(0, 7);
 }
