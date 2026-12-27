@@ -8,11 +8,14 @@ import {
   ExportScreen,
   MonthDetailScreen,
 } from '@features/expenses';
+import { IncomeFormScreen, IncomesScreen } from '@features/incomes';
 import { MainTabs } from './MainTabs';
 
 export type RootStackParamList = {
   MainTabs: undefined;
   ExpenseForm: { expenseId?: number } | undefined;
+  IncomeForm: { incomeId?: number } | undefined;
+  Incomes: undefined;
   MonthDetail: { month: string };
   Categories: undefined;
   Export: undefined;
@@ -23,6 +26,7 @@ export type MainTabParamList = {
   History: undefined;
   Summary: undefined;
   More: undefined;
+  Incomes: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -63,6 +67,16 @@ export function AppNavigator() {
           name="ExpenseForm"
           component={ExpenseFormScreen}
           options={{ title: 'Nuevo gasto' }}
+        />
+        <Stack.Screen
+          name="IncomeForm"
+          component={IncomeFormScreen}
+          options={{ title: 'Nuevo ingreso' }}
+        />
+        <Stack.Screen
+          name="Incomes"
+          component={IncomesScreen}
+          options={{ title: 'Ingresos' }}
         />
         <Stack.Screen
           name="MonthDetail"

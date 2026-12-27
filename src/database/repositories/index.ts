@@ -5,3 +5,9 @@ export type {
   CreateExpenseInput,
   UpdateExpenseInput,
 } from './ExpenseRepository';
+export { IncomeRepository } from './IncomeRepository';
+export type {
+  CreateIncomeInput,
+  UpdateIncomeInput,
+  MonthlyIncomeSummary,
+} from './IncomeRepository';

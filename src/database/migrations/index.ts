@@ -92,6 +92,33 @@ const migrations: Migration[] = [
       }
     },
   },
+  {
+    version: 4,
+    up: async (database) => {
+      await database.execAsync('BEGIN IMMEDIATE;');
+
+      try {
+        await database.execAsync(`
+          CREATE TABLE IF NOT EXISTS incomes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            description TEXT NOT NULL,
+            amount REAL NOT NULL,
+            category TEXT NOT NULL,
+            origin TEXT NOT NULL,
+            observation TEXT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          );
+        `);
+
+        await database.execAsync('COMMIT;');
+      } catch (error) {
+        await database.execAsync('ROLLBACK;');
+        throw error;
+      }
+    },
+  },
 ];
 
 export async function runMigrations() {

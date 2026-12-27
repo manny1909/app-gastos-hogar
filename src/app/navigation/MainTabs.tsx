@@ -9,6 +9,7 @@ import {
   MoreScreen,
   SummaryScreen,
 } from '@features/expenses';
+import { IncomesScreen } from '@features/incomes';
 import type { MainTabParamList } from './AppNavigator';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -18,6 +19,7 @@ const tabIcons = {
   History: 'calendar-month-outline',
   Summary: 'chart-donut',
   More: 'dots-horizontal-circle-outline',
+  Incomes: 'cash',
 } as const;
 
 export function MainTabs() {
@@ -55,6 +57,11 @@ export function MainTabs() {
         name="Home"
         component={ExpensesScreen}
         options={{ tabBarLabel: 'Inicio' }}
+      />
+      <Tab.Screen
+        name="Incomes"
+        component={IncomesScreen}
+        options={{ tabBarLabel: 'Ingresos' }}
       />
       <Tab.Screen
         name="History"

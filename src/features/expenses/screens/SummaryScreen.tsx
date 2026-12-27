@@ -32,6 +32,7 @@ import {
   summarizeByCategory,
   summarizeByClassification,
 } from '@features/expenses/utils';
+import { useIncomesList } from '@features/incomes/hooks';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Summary'>,
@@ -42,14 +43,24 @@ export function SummaryScreen({ navigation }: Props) {
   const theme = useTheme();
   const [month, setMonth] = useState(currentMonthKey);
   const { error, expenses, loading, loadMonthExpenses } = useMonthDetail(month);
+  const { incomes: monthlyIncomes, loadIncomes, error: incomeError } =
+    useIncomesList(month);
   const breakdown = summarizeByCategory(expenses);
   const classificationTotals = summarizeByClassification(expenses);
-  const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const expenseTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const incomeTotal = monthlyIncomes.reduce((sum, income) => sum + income.amount, 0);
+  const ownIncome = monthlyIncomes
+    .filter((income) => income.origin === 'own')
+    .reduce((sum, income) => sum + income.amount, 0);
+  const familyContribution = monthlyIncomes
+    .filter((income) => income.origin === 'family')
+    .reduce((sum, income) => sum + income.amount, 0);
 
   useFocusEffect(
     useCallback(() => {
       void loadMonthExpenses();
-    }, [loadMonthExpenses]),
+      void loadIncomes();
+    }, [loadMonthExpenses, loadIncomes]),
   );
 
   const goToMonth = (offset: number) => {
@@ -83,7 +94,7 @@ export function SummaryScreen({ navigation }: Props) {
           </View>
         </View>
 
-        {loading ? (
+        {loading || incomeError ? (
           <View style={styles.loading}>
             <ActivityIndicator />
             <Text variant="bodyMedium">Cargando resumen...</Text>
@@ -118,7 +129,7 @@ export function SummaryScreen({ navigation }: Props) {
                   variant="headlineMedium"
                   style={[styles.total, { color: theme.colors.onPrimary }]}
                 >
-                  {formatCurrency(total)}
+                  {formatCurrency(expenseTotal)}
                 </Text>
                 <Text
                   variant="bodyMedium"
@@ -129,6 +140,46 @@ export function SummaryScreen({ navigation }: Props) {
                 </Text>
               </Card.Content>
             </Card>
+
+            <Card
+              mode="outlined"
+              style={[styles.incomeCard, { backgroundColor: theme.colors.primaryContainer }]}
+            >
+              <Card.Content style={styles.incomeContent}>
+                <Text
+                  variant="labelLarge"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  Ingresos del mes
+                </Text>
+                <Text variant="headlineSmall">
+                  {formatCurrency(incomeTotal)}
+                </Text>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                  {monthlyIncomes.length}{' '}
+                  {monthlyIncomes.length === 1 ? 'ingreso registrado' : 'ingresos registrados'}
+                </Text>
+              </Card.Content>
+            </Card>
+
+            <View style={styles.flowRow}>
+              <Card mode="outlined" style={styles.flowCard}>
+                <Card.Content style={styles.flowContent}>
+                  <Text variant="labelLarge">Ingresos propios − Gastos</Text>
+                  <Text variant="headlineMedium">
+                    {formatCurrency(ownIncome - expenseTotal)}
+                  </Text>
+                </Card.Content>
+              </Card>
+              <Card mode="outlined" style={styles.flowCard}>
+                <Card.Content style={styles.flowContent}>
+                  <Text variant="labelLarge">Resultado + Aportes familiares</Text>
+                  <Text variant="headlineMedium">
+                    {formatCurrency(ownIncome - expenseTotal + familyContribution)}
+                  </Text>
+                </Card.Content>
+              </Card>
+            </View>
 
             <ClassificationTotalsCard totals={classificationTotals} />
 
@@ -194,5 +245,23 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 200,
     justifyContent: 'center',
+  },
+  incomeCard: {
+    borderRadius: 16,
+  },
+  incomeContent: {
+    gap: 6,
+  },
+  flowRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 12,
+  },
+  flowCard: {
+    flex: 1,
+    borderRadius: 16,
+  },
+  flowContent: {
+    gap: 6,
   },
 });
