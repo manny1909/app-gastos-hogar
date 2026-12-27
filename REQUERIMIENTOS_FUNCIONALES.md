@@ -296,11 +296,11 @@ La tabla conserva los identificadores de las definiciones funcionales. Las decis
 
 | ID    | Definición                                                                                  | Relevancia                                                        |
 |-------|---------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
-| DF-01 | Tratamiento de pagos directos realizados por familiares y dinero administrado por terceros. | Antes de calcular dinero disponible o excedentes.                 |
-| DF-02 | Categorías exactas de alimentación y aseo que participan en la comparación.                 | Antes del cálculo de excedente familiar.                          |
-| DF-03 | Tratamiento de sobrantes y movimientos correspondientes a meses diferentes.                 | Antes del cálculo de excedente familiar.                          |
+| DF-01 | Tratamiento de pagos directos realizados por familiares y dinero administrado por terceros. | Resuelta por aprobación del usuario (2026-12-27): los gastos del hogar se contabilizan aunque los haya pagado otra persona. No se modela pagador ni dinero administrado por terceros en esta fase. |
+| DF-02 | Categorías exactas de alimentación y aseo que participan en la comparación.                 | Resuelta por aprobación del usuario (2026-12-27): categorías iniciales de comparación: Alimentación, Servicios, Salud y Otros. |
+| DF-03 | Tratamiento de sobrantes y movimientos correspondientes a meses diferentes.                 | Resuelta por aprobación del usuario (2026-12-27): el dinero disponible es un indicador relacionado con el ahorro; no se considera automáticamente dinero ahorrado ni se traslada entre meses. |
 | DF-04 | Valor inicial y tratamiento de la clasificación personal/hogar para registros existentes.   | Resuelta por aprobación del usuario (2026-12-27): nuevos gastos requieren clasificación; los anteriores permanecen sin clasificar y la migración no los reclasifica. |
-| DF-05 | Definición precisa de flujo mensual y dinero disponible.                                    | Antes de presentar estos indicadores como resultados financieros. |
+| DF-05 | Definición precisa de flujo mensual y dinero disponible.                                    | Resuelta por aprobación del usuario (2026-12-27): se muestran dos flujos informativos: (1) ingresos propios − gastos totales + ingresos adicionales; (2) resultado anterior + aportes familiares recibidos. Los ingresos propios se separan en base y adicionales (categoría Otros ingresos de origen propio) sin duplicar montos. |
 
 Las particularidades observadas en hojas de cálculo de meses concretos deben contrastarse con la regla general antes de trasladarse a la aplicación. No se deben reproducir ajustes aislados sin comprobar su significado.
 

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
+  Keyboard,
   ScrollView,
   StyleSheet,
+  TouchableOpacity,
   View,
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { type NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
@@ -15,7 +18,7 @@ import {
   Portal,
   RadioButton,
   Text,
-  TextInput as PaperTextInput,
+  TextInput,
   useTheme,
 } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,20 +26,48 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
 import { StateCard } from '@features/expenses/components';
 import { useIncomeForm } from '@features/incomes/hooks';
+import type { IncomeCategory } from '@features/incomes/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IncomeForm'>;
 
 type IncomeCategoryOption = {
-  value: 'salary' | 'family_contribution' | 'other';
+  value: IncomeCategory;
   label: string;
   icon: string;
 };
 
 const INCOME_CATEGORY_OPTIONS: IncomeCategoryOption[] = [
   { value: 'salary', label: 'Salario', icon: 'cash' },
-  { value: 'family_contribution', label: 'Aporte familiar', icon: 'account-group' },
+  {
+    value: 'family_contribution',
+    label: 'Aporte familiar',
+    icon: 'account-group',
+  },
   { value: 'other', label: 'Otros ingresos', icon: 'cash-multiple' },
 ];
+
+function toDatePickerValue(dateText: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText.trim());
+
+  if (!match) {
+    return new Date();
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return new Date();
+  }
+
+  return date;
+}
 
 export function IncomeFormScreen({ navigation, route }: Props) {
   const incomeId = route.params?.incomeId;
@@ -54,7 +85,9 @@ export function IncomeFormScreen({ navigation, route }: Props) {
     setField,
     values,
   } = useIncomeForm(incomeId);
+  const [categoryMenuVisible, setCategoryMenuVisible] = useState(false);
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
   const theme = useTheme();
 
   useEffect(() => {
@@ -117,6 +150,28 @@ export function IncomeFormScreen({ navigation, route }: Props) {
     }
   };
 
+  const showDatePicker = () => {
+    Keyboard.dismiss();
+    setDatePickerVisible(true);
+  };
+
+  const hideDatePicker = () => {
+    setDatePickerVisible(false);
+  };
+
+  const handleDateChange = (_event: unknown, selectedDate?: Date) => {
+    hideDatePicker();
+
+    if (!selectedDate) {
+      return;
+    }
+
+    const year = selectedDate.getFullYear();
+    const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+    const day = String(selectedDate.getDate()).padStart(2, '0');
+    setField('date', `${year}-${month}-${day}`);
+  };
+
   const selectedCategoryOption = INCOME_CATEGORY_OPTIONS.find(
     (option) => option.value === values.category,
   );
@@ -131,29 +186,46 @@ export function IncomeFormScreen({ navigation, route }: Props) {
       >
         <Card mode="outlined" style={styles.card}>
           <Card.Content style={styles.content}>
-            <Text variant="headlineSmall">
-              {isEditing ? 'Editar ingreso' : 'Nuevo ingreso'}
-            </Text>
-
-            <PaperTextInput
+            <TouchableOpacity
               testID="input-fecha"
-              label="Fecha"
-              mode="outlined"
-              editable={false}
-              value={values.date}
-              placeholder="AAAA-MM-DD"
-              error={Boolean(fieldErrors.date)}
-              style={styles.textInput}
-              onPress={() => {}}
-            />
+              style={styles.dateField}
+              onPress={showDatePicker}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Seleccionar fecha"
+            >
+              <TextInput
+                label="Fecha"
+                mode="outlined"
+                editable={false}
+                pointerEvents="none"
+                value={values.date}
+                placeholder="AAAA-MM-DD"
+                error={Boolean(fieldErrors.date)}
+                style={styles.dateInput}
+                right={
+                  <TextInput.Icon
+                    icon="calendar"
+                    accessibilityLabel="Seleccionar fecha"
+                    forceTextInputFocus={false}
+                    onPress={showDatePicker}
+                    color={
+                      fieldErrors.date
+                        ? theme.colors.error
+                        : theme.colors.onSurfaceVariant
+                    }
+                  />
+                }
+              />
+            </TouchableOpacity>
             <HelperText
               type={fieldErrors.date ? 'error' : 'info'}
               visible
             >
-              {fieldErrors.date ?? 'Fecha obligatoria.'}
+              {fieldErrors.date ?? 'Toca para seleccionar la fecha.'}
             </HelperText>
 
-            <PaperTextInput
+            <TextInput
               testID="input-descripcion"
               label="Descripción"
               mode="outlined"
@@ -171,7 +243,7 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               {fieldErrors.description ?? 'Describe el ingreso recibido.'}
             </HelperText>
 
-            <PaperTextInput
+            <TextInput
               testID="input-valor"
               label="Valor"
               mode="outlined"
@@ -186,70 +258,82 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               visible
             >
               {fieldErrors.amount ??
-                'Pesos colombianos sin decimales. Ejemplo: 12500.'}
+                (isEditing && income && !Number.isInteger(income.amount)
+                  ? 'El importe fraccionario existente se conserva si no lo cambias.'
+                  : 'Pesos colombianos sin decimales. Ejemplo: 12500.')}
             </HelperText>
 
-            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-              Origen *
-            </Text>
-            <RadioButton.Group
-              value={values.origin as 'own' | 'family'}
-              onValueChange={(value) => {
-                setField('origin', value as 'own' | 'family');
-              }}
-            >
-              <RadioButton.Item
-                testID="origin-own"
-                label="Ingreso propio"
-                value="own"
-                position="leading"
-              />
-              <RadioButton.Item
-                testID="origin-family"
-                label="Aporte familiar"
-                value="family"
-                position="leading"
-              />
-            </RadioButton.Group>
-            <HelperText
-              type={fieldErrors.origin ? 'error' : 'info'}
-              visible
-            >
-              {fieldErrors.origin ??
-                'Indica si el ingreso es propio o un aporte familiar.'}
-            </HelperText>
-
-            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-              Categoría *
-            </Text>
-            <Menu
-              visible={false}
-              onDismiss={() => {}}
-              anchor={
-                <Button
-                  mode="outlined"
-                  icon="category"
-                  onPress={() => {}}
-                  disabled
-                >
-                  {selectedCategoryOption?.label ?? 'Otros ingresos'}
-                </Button>
-              }
-            >
-              {INCOME_CATEGORY_OPTIONS.map((option) => (
-                <Menu.Item
-                  key={option.value}
-                  testID={`menu-${option.value}`}
-                  leadingIcon={option.icon}
-                  title={option.label}
-                  onPress={() => {
-                    setField('category', option.value);
-                  }}
+            <View style={styles.fieldGroup}>
+              <Text variant="titleSmall">Origen *</Text>
+              <RadioButton.Group
+                value={values.origin}
+                onValueChange={(value) => {
+                  if (value === 'own' || value === 'family') {
+                    setField('origin', value);
+                  }
+                }}
+              >
+                <RadioButton.Item
+                  testID="origin-own"
+                  label="Ingreso propio"
+                  value="own"
+                  position="leading"
                 />
-              ))}
-            </Menu>
+                <RadioButton.Item
+                  testID="origin-family"
+                  label="Aporte familiar"
+                  value="family"
+                  position="leading"
+                />
+              </RadioButton.Group>
+              <HelperText
+                type={fieldErrors.origin ? 'error' : 'info'}
+                visible
+              >
+                {fieldErrors.origin ??
+                  'Indica si el ingreso es propio o un aporte familiar.'}
+              </HelperText>
+            </View>
 
-            <PaperTextInput
+            <View style={styles.fieldGroup}>
+              <Text variant="titleSmall">Categoría *</Text>
+              <Menu
+                visible={categoryMenuVisible}
+                onDismiss={() => setCategoryMenuVisible(false)}
+                anchor={
+                  <Button
+                    testID="input-categoria"
+                    mode="outlined"
+                    icon={selectedCategoryOption?.icon ?? 'category'}
+                    onPress={() => setCategoryMenuVisible(true)}
+                  >
+                    {selectedCategoryOption?.label ?? 'Otros ingresos'}
+                  </Button>
+                }
+              >
+                {INCOME_CATEGORY_OPTIONS.map((option) => (
+                  <Menu.Item
+                    key={option.value}
+                    testID={`menu-${option.value}`}
+                    leadingIcon={option.icon}
+                    title={option.label}
+                    onPress={() => {
+                      setField('category', option.value);
+                      setCategoryMenuVisible(false);
+                    }}
+                  />
+                ))}
+              </Menu>
+              <HelperText
+                type={fieldErrors.category ? 'error' : 'info'}
+                visible
+              >
+                {fieldErrors.category ??
+                  'Elige el concepto del ingreso sin confundirlo con las categorías de gastos.'}
+              </HelperText>
+            </View>
+
+            <TextInput
               testID="input-observacion"
               label="Observación (opcional)"
               mode="outlined"
@@ -330,6 +414,20 @@ export function IncomeFormScreen({ navigation, route }: Props) {
             </Button>
           </Dialog.Actions>
         </Dialog>
+
+        {datePickerVisible && (
+          <DateTimePicker
+            testID="date-picker"
+            value={toDatePickerValue(values.date)}
+            mode="date"
+            display="default"
+            onValueChange={handleDateChange}
+            onDismiss={hideDatePicker}
+            locale="es-CO"
+            minimumDate={new Date(1900, 0, 1)}
+            maximumDate={new Date(2100, 11, 31)}
+          />
+        )}
       </Portal>
     </SafeAreaView>
   );
@@ -348,6 +446,7 @@ const styles = StyleSheet.create({
   },
   loadingState: {
     alignItems: 'center',
+    flex: 1,
     gap: 12,
     justifyContent: 'center',
     padding: 24,
@@ -360,6 +459,16 @@ const styles = StyleSheet.create({
   },
   textInput: {
     marginBottom: 8,
+  },
+  dateField: {
+    alignSelf: 'stretch',
+  },
+  dateInput: {
+    paddingVertical: 12,
+  },
+  fieldGroup: {
+    gap: 4,
+    marginTop: 4,
   },
   actions: {
     gap: 12,

@@ -31,6 +31,11 @@ import {
   formatMonthName,
   shiftMonthKey,
 } from '@features/expenses/utils';
+import {
+  getIncomeCategoryLabel,
+  getIncomeOriginLabel,
+  summarizeIncomes,
+} from '@features/incomes/utils';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Incomes'>,
@@ -54,18 +59,11 @@ export function IncomesScreen({ navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      const currentMonth = currentMonthKey();
-
-      if (currentMonth !== month) {
-        setMonth(currentMonth);
-        return;
-      }
-
       void loadIncomes();
-    }, [loadIncomes, month]),
+    }, [loadIncomes]),
   );
 
-  const total = incomes.reduce((sum, income) => sum + income.amount, 0);
+  const summary = summarizeIncomes(incomes);
   const monthOptions = Array.from({ length: 24 }, (_, index) =>
     shiftMonthKey(currentMonthKey(), -index),
   );
@@ -87,63 +85,69 @@ export function IncomesScreen({ navigation }: Props) {
               </Text>
             </View>
 
-            <View style={styles.summaryRow}>
-              <Menu
-                visible={monthMenuVisible}
-                onDismiss={() => setMonthMenuVisible(false)}
-                anchor={
-                  <Button
-                    mode="outlined"
-                    icon="calendar-month-outline"
-                    onPress={() => setMonthMenuVisible(true)}
-                    accessibilityLabel={`Mes seleccionado: ${formatMonthName(month)}`}
-                  >
-                    {formatMonthName(month)}
-                  </Button>
-                }
-              >
-                {monthOptions.map((option) => (
-                  <Menu.Item
-                    key={option}
-                    leadingIcon={option === month ? 'check' : undefined}
-                    title={formatMonthName(option)}
-                    onPress={() => {
-                      setMonth(option);
-                      setMonthMenuVisible(false);
-                    }}
-                  />
-                ))}
-              </Menu>
-              <Card
-                mode="contained"
-                style={[
-                  styles.summaryCard,
-                  { backgroundColor: theme.colors.primary },
-                ]}
-              >
-                <Card.Content style={styles.summaryContent}>
-                  <Text
-                    variant="labelLarge"
-                    style={{ color: theme.colors.onPrimary }}
-                  >
-                    Total del mes
-                  </Text>
-                  <Text
-                    variant="headlineSmall"
-                    style={[styles.total, { color: theme.colors.onPrimary }]}
-                  >
-                    {formatCurrency(total)}
-                  </Text>
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: theme.colors.onPrimary }}
-                  >
-                    {incomes.length}{' '}
-                    {incomes.length === 1 ? 'ingreso' : 'ingresos'} del mes
-                  </Text>
-                </Card.Content>
-              </Card>
-            </View>
+            <Menu
+              visible={monthMenuVisible}
+              onDismiss={() => setMonthMenuVisible(false)}
+              anchor={
+                <Button
+                  mode="outlined"
+                  icon="calendar-month-outline"
+                  onPress={() => setMonthMenuVisible(true)}
+                  accessibilityLabel={`Mes seleccionado: ${formatMonthName(month)}`}
+                >
+                  {formatMonthName(month)}
+                </Button>
+              }
+            >
+              {monthOptions.map((option) => (
+                <Menu.Item
+                  key={option}
+                  leadingIcon={option === month ? 'check' : undefined}
+                  title={formatMonthName(option)}
+                  onPress={() => {
+                    setMonth(option);
+                    setMonthMenuVisible(false);
+                  }}
+                />
+              ))}
+            </Menu>
+
+            <Card
+              mode="contained"
+              style={[
+                styles.summaryCard,
+                { backgroundColor: theme.colors.primary },
+              ]}
+            >
+              <Card.Content style={styles.summaryContent}>
+                <Text
+                  variant="labelLarge"
+                  style={{ color: theme.colors.onPrimary }}
+                >
+                  Total del mes
+                </Text>
+                <Text
+                  variant="headlineSmall"
+                  style={[styles.total, { color: theme.colors.onPrimary }]}
+                >
+                  {formatCurrency(summary.total)}
+                </Text>
+                <Text
+                  variant="bodyMedium"
+                  style={{ color: theme.colors.onPrimary }}
+                >
+                  {summary.count}{' '}
+                  {summary.count === 1 ? 'ingreso' : 'ingresos'} del mes
+                </Text>
+                <Text
+                  variant="bodySmall"
+                  style={{ color: theme.colors.onPrimary }}
+                >
+                  Propios: {formatCurrency(summary.ownIncome)} · Aportes
+                  familiares: {formatCurrency(summary.familyContribution)}
+                </Text>
+              </Card.Content>
+            </Card>
 
             {error ? (
               <StateCard
@@ -168,8 +172,17 @@ export function IncomesScreen({ navigation }: Props) {
                     variant="bodySmall"
                     style={{ color: theme.colors.onSurfaceVariant }}
                   >
-                    {item.date} - {item.origin === 'own' ? 'Propio' : 'Familiar'}
+                    {item.date} · {getIncomeOriginLabel(item.origin)} ·{' '}
+                    {getIncomeCategoryLabel(item.category)}
                   </Text>
+                  {item.observation ? (
+                    <Text
+                      variant="bodySmall"
+                      style={{ color: theme.colors.onSurfaceVariant }}
+                    >
+                      Observación: {item.observation}
+                    </Text>
+                  ) : null}
                 </View>
                 <Text variant="titleMedium">{formatCurrency(item.amount)}</Text>
               </View>
@@ -285,9 +298,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontWeight: '700',
-  },
-  summaryRow: {
-    gap: 12,
   },
   summaryCard: {
     borderRadius: 16,

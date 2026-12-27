@@ -1,28 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { IncomeRepository } from '@database/repositories';
-import type { Income, IncomeCategory, IncomeOrigin } from '@features/incomes/types';
-import { currentDate, parseAmountInput, parseExpenseDate } from '@features/expenses/utils';
+import type { Income } from '@features/incomes/types';
+import {
+  parseIncomeForm,
+  type IncomeFieldErrors,
+  type IncomeFormValues,
+} from '@features/incomes/utils';
+import { currentDate } from '@features/expenses/utils';
 
-export type IncomeFormValues = {
-  amount: string;
-  category: IncomeCategory;
-  origin: IncomeOrigin;
-  date: string;
-  description: string;
-  observation: string;
-};
-
-type FieldErrors = Partial<Record<keyof IncomeFormValues, string>>;
-
-type SavePayload = {
-  amount: number;
-  category: IncomeCategory;
-  origin: IncomeOrigin;
-  date: string;
-  description: string;
-  observation?: string;
-};
+export type { IncomeFormValues } from '@features/incomes/utils';
 
 function createEmptyValues(): IncomeFormValues {
   return {
@@ -42,7 +29,7 @@ export function useIncomeForm(incomeId?: number) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [fieldErrors, setFieldErrors] = useState<IncomeFieldErrors>({});
   const [income, setIncome] = useState<Income | null>(null);
   const busyRef = useRef(false);
 
@@ -118,7 +105,11 @@ export function useIncomeForm(incomeId?: number) {
       return null;
     }
 
-    const { errors, payload } = parseForm(values, income?.amount, isEditing);
+    const { errors, payload } = parseIncomeForm(
+      values,
+      income?.amount,
+      isEditing,
+    );
 
     if (!payload) {
       setFieldErrors(errors);
@@ -192,51 +183,5 @@ export function useIncomeForm(incomeId?: number) {
     saving,
     setField,
     values,
-  };
-}
-
-function parseForm(
-  values: IncomeFormValues,
-  preservedAmount: number | undefined,
-  isEditing: boolean,
-): {
-  errors: FieldErrors;
-  payload: SavePayload | null;
-} {
-  const errors: FieldErrors = {};
-  const dateResult = parseExpenseDate(values.date);
-  const amountResult = parseAmountInput(values.amount, preservedAmount);
-  const description = values.description.trim();
-
-  if (!dateResult.valid) {
-    errors.date = dateResult.error;
-  }
-
-  if (!amountResult.valid) {
-    errors.amount = amountResult.error;
-  }
-
-  if (!description) {
-    errors.description = 'La descripción es obligatoria.';
-  }
-
-  if (
-    !dateResult.valid ||
-    !amountResult.valid ||
-    !description
-  ) {
-    return { errors, payload: null };
-  }
-
-  return {
-    errors,
-    payload: {
-      amount: amountResult.amount,
-      category: values.category,
-      origin: values.origin,
-      date: dateResult.date,
-      description,
-      observation: values.observation || undefined,
-    },
   };
 }

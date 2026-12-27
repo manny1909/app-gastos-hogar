@@ -22,3 +22,15 @@ export {
   validateExpenseClassification,
 } from './classification';
 export type { ClassificationTotals } from './classification';
+export {
+  compareFamilyContributions,
+  getHouseholdComparisonCategory,
+  HOUSEHOLD_COMPARISON_CATEGORIES,
+  summarizeHouseholdRealSpending,
+} from './household';
+export type {
+  FamilyComparison,
+  HouseholdCategoryTotal,
+  HouseholdComparisonCategory,
+  HouseholdSpendingSummary,
+} from './household';

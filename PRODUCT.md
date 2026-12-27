@@ -20,12 +20,14 @@ Uso en teléfono Android, con persistencia local SQLite y sin requerir conexión
 
 ## Capabilities and Constraints
 
-- Las capacidades confirmadas actualmente son registro, edición, eliminación, clasificación Personal/Del hogar independiente de la categoría, totales mensuales por clasificación, histórico mensual, detalle de mes y desglose por categoría.
+- Las capacidades confirmadas actualmente son registro, edición, eliminación y consulta mensual de gastos e ingresos; clasificación Personal/Del hogar independiente de la categoría; ingresos propios y aportes familiares; totales mensuales por clasificación; histórico mensual; detalle de mes; desglose por categoría; resumen mensual integrado con flujos informativos; gasto real del hogar por categorías aprobadas (Alimentación, Servicios, Salud y Otros); y comparación informativa entre aportes familiares y gasto real del hogar.
 - Los gastos nuevos requieren clasificación. Los registros históricos se mantienen sin clasificar hasta que la persona los clasifique; no se les asigna una clasificación durante la migración. La descripción existente sirve como observación, sin duplicar campos.
+- Los gastos del hogar se contabilizan aunque los haya pagado otra persona, sin modelar pagador ni dinero administrado por terceros. Una compra se cuenta una sola vez.
+- Los flujos mensuales y la comparación entre aportes y gasto del hogar son informativos: no crean movimientos, no trasladan sobrantes entre meses y no representan ahorro ni dinero disponible automático.
 - El producto debe conservar operación offline y compatibilidad con bases SQLite existentes.
 - La propuesta visual de `design/Propuesta Verde Natural_ App de Gastos Hogar.png` fue confirmada por el usuario como referencia del resultado objetivo.
 - La gestión de categorías y categorías iniciales forma parte del alcance solicitado. Las reglas de edición o eliminación de categorías usadas deben proteger los gastos existentes.
-- La exportación actual genera un archivo CSV local compatible con Excel y abre el selector nativo para guardarlo o compartirlo; no genera un libro `.xlsx`.
+- La exportación actual genera un archivo CSV local compatible con Excel y abre el selector nativo para guardarlo o compartirlo; no genera un libro `.xlsx` e incluye gastos, no ingresos.
 
 ## Evidence on Hand
 

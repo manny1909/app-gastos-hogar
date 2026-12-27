@@ -21,18 +21,26 @@ import type {
 import {
   CategoryBreakdownCard,
   ClassificationTotalsCard,
+  FamilyContributionComparisonCard,
+  HouseholdRealSpendingCard,
   StateCard,
 } from '@features/expenses/components';
 import { useMonthDetail } from '@features/expenses/hooks';
 import {
+  compareFamilyContributions,
   currentMonthKey,
   formatCurrency,
   formatMonthName,
   shiftMonthKey,
   summarizeByCategory,
   summarizeByClassification,
+  summarizeHouseholdRealSpending,
 } from '@features/expenses/utils';
 import { useIncomesList } from '@features/incomes/hooks';
+import {
+  calculateMonthlyFlows,
+  summarizeIncomes,
+} from '@features/incomes/utils';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Summary'>,
@@ -42,19 +50,33 @@ type Props = CompositeScreenProps<
 export function SummaryScreen({ navigation }: Props) {
   const theme = useTheme();
   const [month, setMonth] = useState(currentMonthKey);
-  const { error, expenses, loading, loadMonthExpenses } = useMonthDetail(month);
-  const { incomes: monthlyIncomes, loadIncomes, error: incomeError } =
-    useIncomesList(month);
+  const {
+    error: expenseError,
+    expenses,
+    loading: expensesLoading,
+    loadMonthExpenses,
+  } = useMonthDetail(month);
+  const {
+    error: incomeError,
+    incomes: monthlyIncomes,
+    loading: incomesLoading,
+    loadIncomes,
+  } = useIncomesList(month);
+
+  const loading = expensesLoading || incomesLoading;
+  const loadError = expenseError ?? incomeError;
+
   const breakdown = summarizeByCategory(expenses);
   const classificationTotals = summarizeByClassification(expenses);
   const expenseTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const incomeTotal = monthlyIncomes.reduce((sum, income) => sum + income.amount, 0);
-  const ownIncome = monthlyIncomes
-    .filter((income) => income.origin === 'own')
-    .reduce((sum, income) => sum + income.amount, 0);
-  const familyContribution = monthlyIncomes
-    .filter((income) => income.origin === 'family')
-    .reduce((sum, income) => sum + income.amount, 0);
+  const incomeSummary = summarizeIncomes(monthlyIncomes);
+  const flows = calculateMonthlyFlows(incomeSummary, expenseTotal);
+  const householdSpending = summarizeHouseholdRealSpending(expenses);
+  const familyComparison = compareFamilyContributions(
+    incomeSummary.familyContribution,
+    householdSpending.total,
+  );
+  const hasMovements = expenses.length > 0 || monthlyIncomes.length > 0;
 
   useFocusEffect(
     useCallback(() => {
@@ -65,6 +87,11 @@ export function SummaryScreen({ navigation }: Props) {
 
   const goToMonth = (offset: number) => {
     setMonth((current) => shiftMonthKey(current, offset));
+  };
+
+  const retry = () => {
+    void loadMonthExpenses();
+    void loadIncomes();
   };
 
   return (
@@ -94,20 +121,26 @@ export function SummaryScreen({ navigation }: Props) {
           </View>
         </View>
 
-        {loading || incomeError ? (
+        {loading ? (
           <View style={styles.loading}>
             <ActivityIndicator />
             <Text variant="bodyMedium">Cargando resumen...</Text>
           </View>
-        ) : error ? (
+        ) : loadError ? (
           <StateCard
             variant="error"
             icon="alert-circle-outline"
             title="No se pudo cargar el resumen"
-            message={error}
+            message={loadError}
             actionIcon="refresh"
             actionLabel="Reintentar"
-            onAction={() => void loadMonthExpenses()}
+            onAction={retry}
+          />
+        ) : !hasMovements ? (
+          <StateCard
+            icon="chart-donut"
+            title="Sin movimientos este mes"
+            message="Cuando registres ingresos o gastos, aquí verás el resumen integrado."
           />
         ) : (
           <>
@@ -123,7 +156,7 @@ export function SummaryScreen({ navigation }: Props) {
                   variant="labelLarge"
                   style={{ color: theme.colors.onPrimary }}
                 >
-                  Total del mes
+                  Total de gastos del mes
                 </Text>
                 <Text
                   variant="headlineMedium"
@@ -136,14 +169,19 @@ export function SummaryScreen({ navigation }: Props) {
                   style={{ color: theme.colors.onPrimary }}
                 >
                   {expenses.length}{' '}
-                  {expenses.length === 1 ? 'gasto registrado' : 'gastos registrados'}
+                  {expenses.length === 1
+                    ? 'gasto registrado'
+                    : 'gastos registrados'}
                 </Text>
               </Card.Content>
             </Card>
 
             <Card
               mode="outlined"
-              style={[styles.incomeCard, { backgroundColor: theme.colors.primaryContainer }]}
+              style={[
+                styles.incomeCard,
+                { backgroundColor: theme.colors.primaryContainer },
+              ]}
             >
               <Card.Content style={styles.incomeContent}>
                 <Text
@@ -153,33 +191,88 @@ export function SummaryScreen({ navigation }: Props) {
                   Ingresos del mes
                 </Text>
                 <Text variant="headlineSmall">
-                  {formatCurrency(incomeTotal)}
+                  {formatCurrency(incomeSummary.total)}
                 </Text>
-                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                  {monthlyIncomes.length}{' '}
-                  {monthlyIncomes.length === 1 ? 'ingreso registrado' : 'ingresos registrados'}
+                <Text
+                  variant="bodyMedium"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  {incomeSummary.count}{' '}
+                  {incomeSummary.count === 1
+                    ? 'ingreso registrado'
+                    : 'ingresos registrados'}
                 </Text>
+                <View style={styles.incomeBreakdown}>
+                  <SummaryLine
+                    label="Ingresos propios"
+                    value={incomeSummary.ownIncome}
+                  />
+                  <SummaryLine
+                    label="Aportes familiares"
+                    value={incomeSummary.familyContribution}
+                  />
+                  {incomeSummary.additionalIncome > 0 ? (
+                    <Text
+                      variant="bodySmall"
+                      style={{ color: theme.colors.onSurfaceVariant }}
+                    >
+                      Los ingresos propios incluyen{' '}
+                      {formatCurrency(incomeSummary.additionalIncome)} de
+                      ingresos adicionales.
+                    </Text>
+                  ) : null}
+                </View>
               </Card.Content>
             </Card>
 
-            <View style={styles.flowRow}>
+            <View style={styles.flowSection}>
+              <Text variant="titleMedium">Flujos del mes</Text>
               <Card mode="outlined" style={styles.flowCard}>
                 <Card.Content style={styles.flowContent}>
-                  <Text variant="labelLarge">Ingresos propios − Gastos</Text>
-                  <Text variant="headlineMedium">
-                    {formatCurrency(ownIncome - expenseTotal)}
+                  <Text variant="labelLarge">
+                    Ingresos propios − gastos totales + ingresos adicionales
+                  </Text>
+                  <Text variant="headlineSmall">
+                    {formatCurrency(flows.ownResult)}
+                  </Text>
+                  <Text
+                    variant="bodySmall"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    Ingresos propios base {formatCurrency(incomeSummary.ownBaseIncome)}{' '}
+                    + adicionales {formatCurrency(incomeSummary.additionalIncome)}{' '}
+                    − gastos {formatCurrency(expenseTotal)}.
                   </Text>
                 </Card.Content>
               </Card>
               <Card mode="outlined" style={styles.flowCard}>
                 <Card.Content style={styles.flowContent}>
-                  <Text variant="labelLarge">Resultado + Aportes familiares</Text>
-                  <Text variant="headlineMedium">
-                    {formatCurrency(ownIncome - expenseTotal + familyContribution)}
+                  <Text variant="labelLarge">
+                    Resultado anterior + aportes familiares recibidos
+                  </Text>
+                  <Text variant="headlineSmall">
+                    {formatCurrency(flows.familyResult)}
+                  </Text>
+                  <Text
+                    variant="bodySmall"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    {formatCurrency(flows.ownResult)} + aportes familiares{' '}
+                    {formatCurrency(incomeSummary.familyContribution)}.
                   </Text>
                 </Card.Content>
               </Card>
+              <Text
+                variant="bodySmall"
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                Son indicadores informativos del mes: no crean movimientos y no
+                equivalen a dinero ahorrado o disponible.
+              </Text>
             </View>
+
+            <HouseholdRealSpendingCard summary={householdSpending} />
+            <FamilyContributionComparisonCard comparison={familyComparison} />
 
             <ClassificationTotalsCard totals={classificationTotals} />
 
@@ -200,10 +293,26 @@ export function SummaryScreen({ navigation }: Props) {
             >
               Ver gastos del mes
             </Button>
+            <Button
+              icon="cash"
+              mode="outlined"
+              onPress={() => navigation.navigate('Incomes')}
+            >
+              Ver ingresos
+            </Button>
           </>
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function SummaryLine({ label, value }: { label: string; value: number }) {
+  return (
+    <View style={styles.summaryLine}>
+      <Text variant="bodyMedium">{label}</Text>
+      <Text variant="bodyMedium">{formatCurrency(value)}</Text>
+    </View>
   );
 }
 
@@ -243,8 +352,8 @@ const styles = StyleSheet.create({
   loading: {
     alignItems: 'center',
     gap: 12,
-    minHeight: 200,
     justifyContent: 'center',
+    minHeight: 200,
   },
   incomeCard: {
     borderRadius: 16,
@@ -252,13 +361,19 @@ const styles = StyleSheet.create({
   incomeContent: {
     gap: 6,
   },
-  flowRow: {
+  incomeBreakdown: {
+    gap: 6,
+    marginTop: 6,
+  },
+  summaryLine: {
+    alignItems: 'center',
     flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  flowSection: {
     gap: 12,
-    marginTop: 12,
   },
   flowCard: {
-    flex: 1,
     borderRadius: 16,
   },
   flowContent: {

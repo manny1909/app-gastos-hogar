@@ -23,25 +23,28 @@ export function useIncomesList(month?: string) {
       setError(
         loadError instanceof Error
           ? loadError.message
-          : 'No se pudo cargar los ingresos',
+          : 'No se pudieron cargar los ingresos',
       );
     } finally {
       setLoading(false);
     }
   }, [month]);
 
-  const deleteIncome = useCallback(async (id: number): Promise<void> => {
+  const deleteIncome = useCallback(async (id: number): Promise<boolean> => {
     setDeletingId(id);
+    setError(null);
+
     try {
       await IncomeRepository.remove(id);
       setIncomes((prev) => prev.filter((item) => item.id !== id));
+      return true;
     } catch (deleteError) {
       setError(
         deleteError instanceof Error
           ? deleteError.message
           : 'No se pudo eliminar el ingreso',
       );
-      throw deleteError;
+      return false;
     } finally {
       setDeletingId(null);
     }
