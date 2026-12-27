@@ -15,7 +15,7 @@ export {
 export type { AmountValidation } from './money';
 export { summarizeByCategory, UNCATEGORIZED_NAME } from './category';
 export type { CategorizedExpense, CategoryBreakdown } from './category';
-export { expensesToCsv } from './export';
+export { expensesAndIncomesToCsv, expensesToCsv } from './export';
 export {
   getExpenseClassificationLabel,
   summarizeByClassification,

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 
-import { ExpenseRepository } from '@database/repositories';
-import { currentDate, expensesToCsv } from '@features/expenses/utils';
+import { ExpenseRepository, IncomeRepository } from '@database/repositories';
+import { currentDate, expensesAndIncomesToCsv } from '@features/expenses/utils';
 
 export function useExpenseExport() {
   const [exporting, setExporting] = useState(false);
@@ -17,9 +17,10 @@ export function useExpenseExport() {
 
     try {
       const expenses = await ExpenseRepository.findAll();
+      const incomes = await IncomeRepository.findAll();
 
-      if (expenses.length === 0) {
-        setError('Todavía no hay gastos para exportar.');
+      if (expenses.length === 0 && incomes.length === 0) {
+        setError('Todavía no hay ingresos ni gastos para exportar.');
         return false;
       }
 
@@ -29,17 +30,21 @@ export function useExpenseExport() {
         throw new Error('No se encontró una carpeta temporal para el archivo.');
       }
 
-      const uri = `${directory}gastos-hogar-${currentDate()}.csv`;
-      await FileSystem.writeAsStringAsync(uri, expensesToCsv(expenses), {
-        encoding: FileSystem.EncodingType.UTF8,
-      });
+      const uri = `${directory}movimientos-hogar-${currentDate()}.csv`;
+      await FileSystem.writeAsStringAsync(
+        uri,
+        expensesAndIncomesToCsv(expenses, incomes),
+        {
+          encoding: FileSystem.EncodingType.UTF8,
+        },
+      );
 
       if (!(await Sharing.isAvailableAsync())) {
         throw new Error('Compartir archivos no está disponible en este dispositivo.');
       }
 
       await Sharing.shareAsync(uri, {
-        dialogTitle: 'Exportar gastos',
+        dialogTitle: 'Exportar ingresos y gastos',
         mimeType: 'text/csv',
         UTI: 'public.comma-separated-values-text',
       });

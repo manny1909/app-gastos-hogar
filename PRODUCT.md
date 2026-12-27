@@ -27,7 +27,7 @@ Uso en teléfono Android, con persistencia local SQLite y sin requerir conexión
 - El producto debe conservar operación offline y compatibilidad con bases SQLite existentes.
 - La propuesta visual de `design/Propuesta Verde Natural_ App de Gastos Hogar.png` fue confirmada por el usuario como referencia del resultado objetivo.
 - La gestión de categorías y categorías iniciales forma parte del alcance solicitado. Las reglas de edición o eliminación de categorías usadas deben proteger los gastos existentes.
-- La exportación actual genera un archivo CSV local compatible con Excel y abre el selector nativo para guardarlo o compartirlo; no genera un libro `.xlsx` e incluye gastos, no ingresos.
+- La exportación genera un archivo CSV local compatible con Excel y abre el selector nativo para guardarlo o compartirlo; no genera un libro `.xlsx`. Incluye ingresos propios, aportes familiares y gastos con su categoría y clasificación, sin cálculos de ahorro o saldos.
 
 ## Evidence on Hand
 

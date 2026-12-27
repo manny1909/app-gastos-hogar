@@ -12,9 +12,10 @@ Aplicación Android offline para registrar, editar y consultar los gastos del ho
 - Inicio con selección de mes, total, totales por clasificación (personal, del hogar y sin clasificar), desglose por categoría y gastos registrados.
 - Histórico de gastos agrupado por fecha, con búsqueda por descripción, categoría, clasificación, fecha o valor.
 - Resumen mensual integrado: ingresos propios, aportes familiares, gastos totales, totales por clasificación y categoría, dos flujos informativos del mes y comparación informativa entre aportes familiares y gasto real del hogar.
+- El resumen distingue visualmente sus dos flujos y explica cuando un resultado es negativo. Los controles principales de registro y resumen incluyen etiquetas o ayudas accesibles y áreas táctiles ampliadas; queda pendiente validar lectura y navegación con TalkBack en Android.
 - Gasto real del hogar por categorías aprobadas para comparación: Alimentación, Servicios, Salud y Otros. Solo suma gastos clasificados como Del hogar y cada compra se cuenta una vez, aunque la haya pagado otra persona.
 - Gestión de categorías con seis categorías iniciales en una instalación nueva.
-- Exportación local CSV compatible con Excel, incluyendo categoría y clasificación, mediante el menú nativo para compartir/guardar.
+- Exportación local CSV compatible con Excel de ingresos y gastos, incluyendo categoría, clasificación personal/del hogar y origen del ingreso, mediante el menú nativo para compartir/guardar.
 - Tema seleccionable (claro, oscuro o el del dispositivo), guardado localmente.
 - Persistencia local con Expo SQLite, sin servicios externos.
 
@@ -22,7 +23,7 @@ Aplicación Android offline para registrar, editar y consultar los gastos del ho
 
 - La exportación genera CSV, no un libro `.xlsx`; el archivo se puede abrir con Excel.
 - En una base existente con categorías, la migración conserva esas categorías y no agrega las seis iniciales.
-- La exportación CSV incluye gastos; no exporta ingresos en esta fase.
+- La exportación CSV conserva las cinco columnas originales de gastos y agrega el tipo de movimiento y origen; incluye ingresos propios, aportes familiares y gastos clasificados (o sin clasificar). No exporta cálculos de ahorro ni saldos.
 - Ahorro automático, saldo bancario, deuda, préstamos, presupuestos, ingresos esperados y reparto porcentual entre personas: no implementados.
 - Los flujos mensuales y la comparación entre aportes y gasto del hogar son indicadores informativos: no crean movimientos ni equivalen a dinero ahorrado o disponible.
 
@@ -69,7 +70,7 @@ npm test
 
 Las pruebas cubren lógica pura de fechas, importes, clasificación, exportación CSV, desglose por categoría, formulario de ingresos, totales de ingresos, flujos mensuales, gasto real del hogar y comparación con aportes familiares. No se ejecutan pruebas de repositorio contra `expo-sqlite` nativo porque no corre en Node; la compatibilidad de migraciones se comprueba con una base SQLite de prueba y el flujo visual de Android requiere emulador o dispositivo.
 
-La app usa Expo SDK 56. La validación visual se realizó con Expo Go en un emulador Android; no se generó un APK.
+La app usa Expo SDK 56. Se generó correctamente el bundle con `npx expo export --platform android`; las mejoras de esta oleada no se verificaron visualmente en dispositivo o emulador y no se generó un APK.
 
 Antes de una compilación APK, `npx expo-doctor` debe revisarse: actualmente detecta `android.minSdkVersion` y `android.targetSdkVersion` como campos inválidos del `app.json`, y señala una regresión de memoria de Hermes en Expo SDK 56. El chequeo remoto de metadatos de React Native Directory no pudo completarse por una respuesta del servidor. No se actualizaron SDK ni configuración nativa automáticamente.
 

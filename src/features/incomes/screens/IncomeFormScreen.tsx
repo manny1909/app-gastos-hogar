@@ -192,7 +192,7 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               onPress={showDatePicker}
               activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel="Seleccionar fecha"
+              accessibilityLabel={`Fecha del ingreso: ${values.date}. Toca para cambiarla.`}
             >
               <TextInput
                 label="Fecha"
@@ -206,7 +206,7 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                 right={
                   <TextInput.Icon
                     icon="calendar"
-                    accessibilityLabel="Seleccionar fecha"
+                    accessibilityLabel="Cambiar fecha del ingreso"
                     forceTextInputFocus={false}
                     onPress={showDatePicker}
                     color={
@@ -219,28 +219,28 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               />
             </TouchableOpacity>
             <HelperText
-              type={fieldErrors.date ? 'error' : 'info'}
-              visible
+              type="error"
+              visible={Boolean(fieldErrors.date)}
+              style={styles.helperText}
             >
-              {fieldErrors.date ?? 'Toca para seleccionar la fecha.'}
+              {fieldErrors.date}
             </HelperText>
 
             <TextInput
               testID="input-descripcion"
               label="Descripción"
               mode="outlined"
-              multiline
-              numberOfLines={3}
               value={values.description}
               onChangeText={(text) => setField('description', text)}
               error={Boolean(fieldErrors.description)}
               style={styles.textInput}
             />
             <HelperText
-              type={fieldErrors.description ? 'error' : 'info'}
-              visible
+              type="error"
+              visible={Boolean(fieldErrors.description)}
+              style={styles.helperText}
             >
-              {fieldErrors.description ?? 'Describe el ingreso recibido.'}
+              {fieldErrors.description}
             </HelperText>
 
             <TextInput
@@ -255,12 +255,14 @@ export function IncomeFormScreen({ navigation, route }: Props) {
             />
             <HelperText
               type={fieldErrors.amount ? 'error' : 'info'}
-              visible
+              visible={
+                Boolean(fieldErrors.amount) ||
+                Boolean(isEditing && income && !Number.isInteger(income.amount))
+              }
+              style={styles.helperText}
             >
               {fieldErrors.amount ??
-                (isEditing && income && !Number.isInteger(income.amount)
-                  ? 'El importe fraccionario existente se conserva si no lo cambias.'
-                  : 'Pesos colombianos sin decimales. Ejemplo: 12500.')}
+                'El importe fraccionario existente se conserva si no lo cambias.'}
             </HelperText>
 
             <View style={styles.fieldGroup}>
@@ -278,20 +280,22 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                   label="Ingreso propio"
                   value="own"
                   position="leading"
+                  style={styles.radioItem}
                 />
                 <RadioButton.Item
                   testID="origin-family"
                   label="Aporte familiar"
                   value="family"
                   position="leading"
+                  style={styles.radioItem}
                 />
               </RadioButton.Group>
               <HelperText
-                type={fieldErrors.origin ? 'error' : 'info'}
-                visible
+                type="error"
+                visible={Boolean(fieldErrors.origin)}
+                style={styles.helperText}
               >
-                {fieldErrors.origin ??
-                  'Indica si el ingreso es propio o un aporte familiar.'}
+                {fieldErrors.origin}
               </HelperText>
             </View>
 
@@ -306,6 +310,9 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                     mode="outlined"
                     icon={selectedCategoryOption?.icon ?? 'category'}
                     onPress={() => setCategoryMenuVisible(true)}
+                    accessibilityLabel={`Categoría del ingreso: ${selectedCategoryOption?.label ?? 'Otros ingresos'}`}
+                    accessibilityHint="Abre la lista de categorías de ingreso"
+                    contentStyle={styles.touchTarget}
                   >
                     {selectedCategoryOption?.label ?? 'Otros ingresos'}
                   </Button>
@@ -325,11 +332,11 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                 ))}
               </Menu>
               <HelperText
-                type={fieldErrors.category ? 'error' : 'info'}
-                visible
+                type="error"
+                visible={Boolean(fieldErrors.category)}
+                style={styles.helperText}
               >
-                {fieldErrors.category ??
-                  'Elige el concepto del ingreso sin confundirlo con las categorías de gastos.'}
+                {fieldErrors.category}
               </HelperText>
             </View>
 
@@ -337,16 +344,10 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               testID="input-observacion"
               label="Observación (opcional)"
               mode="outlined"
-              multiline
-              numberOfLines={2}
               value={values.observation}
               onChangeText={(text) => setField('observation', text)}
               style={styles.textInput}
             />
-            <HelperText type="info" visible>
-              Observación opcional para explicar el origen del ingreso.
-            </HelperText>
-
             {inlineMessage ? (
               <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
                 {inlineMessage}
@@ -438,7 +439,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 24,
+    padding: 16,
   },
   container: {
     flex: 1,
@@ -458,13 +459,23 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   textInput: {
-    marginBottom: 8,
+    marginBottom: 2,
   },
   dateField: {
     alignSelf: 'stretch',
   },
   dateInput: {
     paddingVertical: 12,
+  },
+  touchTarget: {
+    minHeight: 48,
+  },
+  helperText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  radioItem: {
+    minHeight: 48,
   },
   fieldGroup: {
     gap: 4,

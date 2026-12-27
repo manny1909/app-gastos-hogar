@@ -30,7 +30,7 @@ export function ExportScreen() {
     >
       <ScrollView contentContainerStyle={styles.content}>
         <Text variant="headlineMedium" style={styles.title}>
-          Exportar gastos
+          Exportar ingresos y gastos
         </Text>
         <Card mode="outlined" style={styles.card}>
           <Card.Content style={styles.cardContent}>
@@ -53,8 +53,8 @@ export function ExportScreen() {
               variant="bodyMedium"
               style={[styles.centered, { color: theme.colors.onSurfaceVariant }]}
             >
-              Se exportarán todos tus gastos a un archivo CSV que puedes abrir
-              con Excel u otra aplicación de hojas de cálculo.
+              Se exportarán todos tus ingresos y gastos a un archivo CSV que
+              puedes abrir con Excel u otra aplicación de hojas de cálculo.
             </Text>
             <Text
               variant="bodySmall"

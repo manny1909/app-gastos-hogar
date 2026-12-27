@@ -37,7 +37,7 @@ La aplicación debe permitir conocer cuánto dinero se recibe, cuánto se gasta,
 - Reproducción literal de hojas de cálculo.
 - Comportamientos programados exclusivamente para meses concretos.
 
-Ahorro y préstamos se consideran posibles funcionalidades futuras, sin definición funcional en este documento.
+Ahorro y préstamos se consideran posibles funcionalidades futuras. La propuesta de ahorro se documenta en [PROPUESTA_AHORRO_FUTURO.md](PROPUESTA_AHORRO_FUTURO.md); no forma parte de la implementación funcional aprobada.
 
 ## 3. Contexto del producto
 
@@ -301,8 +301,13 @@ La tabla conserva los identificadores de las definiciones funcionales. Las decis
 | DF-03 | Tratamiento de sobrantes y movimientos correspondientes a meses diferentes.                 | Resuelta por aprobación del usuario (2026-12-27): el dinero disponible es un indicador relacionado con el ahorro; no se considera automáticamente dinero ahorrado ni se traslada entre meses. |
 | DF-04 | Valor inicial y tratamiento de la clasificación personal/hogar para registros existentes.   | Resuelta por aprobación del usuario (2026-12-27): nuevos gastos requieren clasificación; los anteriores permanecen sin clasificar y la migración no los reclasifica. |
 | DF-05 | Definición precisa de flujo mensual y dinero disponible.                                    | Resuelta por aprobación del usuario (2026-12-27): se muestran dos flujos informativos: (1) ingresos propios − gastos totales + ingresos adicionales; (2) resultado anterior + aportes familiares recibidos. Los ingresos propios se separan en base y adicionales (categoría Otros ingresos de origen propio) sin duplicar montos. |
+| DF-06 | Reglas para incorporar resultados mensuales al ahorro y administrar su saldo.               | Propuesta documentada en `PROPUESTA_AHORRO_FUTURO.md`; pendiente de aprobación. |
 
 Las particularidades observadas en hojas de cálculo de meses concretos deben contrastarse con la regla general antes de trasladarse a la aplicación. No se deben reproducir ajustes aislados sin comprobar su significado.
+
+## 11. Propuesta de ahorro futuro
+
+La propuesta de reglas, dependencias y decisiones pendientes para un futuro módulo de ahorro está en [PROPUESTA_AHORRO_FUTURO.md](PROPUESTA_AHORRO_FUTURO.md). El módulo sigue excluido de la funcionalidad implementada hasta que sus decisiones se aprueben y se autorice una fase de implementación.
 
 ------------------------------------------------------------------------
 

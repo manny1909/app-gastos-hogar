@@ -100,22 +100,34 @@ export function SummaryScreen({ navigation }: Props) {
     >
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.heading}>
-          <Text variant="headlineMedium" style={styles.title}>
+          <Text
+            accessibilityRole="header"
+            variant="headlineMedium"
+            style={styles.title}
+          >
             Resumen
           </Text>
           <View style={styles.monthSelector}>
             <IconButton
               accessibilityLabel="Mes anterior"
+              accessibilityHint="Muestra el resumen del mes anterior"
               icon="chevron-left"
+              size={48}
               onPress={() => goToMonth(-1)}
             />
-            <Text variant="titleMedium" style={styles.monthName}>
+            <Text
+              accessibilityRole="header"
+              variant="titleMedium"
+              style={styles.monthName}
+            >
               {formatMonthName(month)}
             </Text>
             <IconButton
               accessibilityLabel="Mes siguiente"
+              accessibilityHint="Muestra el resumen del mes siguiente"
               disabled={month >= currentMonthKey()}
               icon="chevron-right"
+              size={48}
               onPress={() => goToMonth(1)}
             />
           </View>
@@ -159,6 +171,7 @@ export function SummaryScreen({ navigation }: Props) {
                   Total de gastos del mes
                 </Text>
                 <Text
+                  accessibilityLabel={`Total de gastos del mes: ${formatCurrency(expenseTotal)}. ${expenses.length} ${expenses.length === 1 ? 'gasto registrado' : 'gastos registrados'}.`}
                   variant="headlineMedium"
                   style={[styles.total, { color: theme.colors.onPrimary }]}
                 >
@@ -204,7 +217,7 @@ export function SummaryScreen({ navigation }: Props) {
                 </Text>
                 <View style={styles.incomeBreakdown}>
                   <SummaryLine
-                    label="Ingresos propios"
+                    label="Ingresos propios (incluye adicionales)"
                     value={incomeSummary.ownIncome}
                   />
                   <SummaryLine
@@ -213,12 +226,11 @@ export function SummaryScreen({ navigation }: Props) {
                   />
                   {incomeSummary.additionalIncome > 0 ? (
                     <Text
-                      variant="bodySmall"
+                      variant="bodyMedium"
                       style={{ color: theme.colors.onSurfaceVariant }}
                     >
-                      Los ingresos propios incluyen{' '}
-                      {formatCurrency(incomeSummary.additionalIncome)} de
-                      ingresos adicionales.
+                      De ese total, {formatCurrency(incomeSummary.additionalIncome)}{' '}
+                      corresponden a ingresos adicionales.
                     </Text>
                   ) : null}
                 </View>
@@ -226,44 +238,21 @@ export function SummaryScreen({ navigation }: Props) {
             </Card>
 
             <View style={styles.flowSection}>
-              <Text variant="titleMedium">Flujos del mes</Text>
-              <Card mode="outlined" style={styles.flowCard}>
-                <Card.Content style={styles.flowContent}>
-                  <Text variant="labelLarge">
-                    Ingresos propios − gastos totales + ingresos adicionales
-                  </Text>
-                  <Text variant="headlineSmall">
-                    {formatCurrency(flows.ownResult)}
-                  </Text>
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    Ingresos propios base {formatCurrency(incomeSummary.ownBaseIncome)}{' '}
-                    + adicionales {formatCurrency(incomeSummary.additionalIncome)}{' '}
-                    − gastos {formatCurrency(expenseTotal)}.
-                  </Text>
-                </Card.Content>
-              </Card>
-              <Card mode="outlined" style={styles.flowCard}>
-                <Card.Content style={styles.flowContent}>
-                  <Text variant="labelLarge">
-                    Resultado anterior + aportes familiares recibidos
-                  </Text>
-                  <Text variant="headlineSmall">
-                    {formatCurrency(flows.familyResult)}
-                  </Text>
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    {formatCurrency(flows.ownResult)} + aportes familiares{' '}
-                    {formatCurrency(incomeSummary.familyContribution)}.
-                  </Text>
-                </Card.Content>
-              </Card>
+              <Text variant="titleMedium">Flujos informativos del mes</Text>
+              <FlowCard
+                title="Flujo 1 · Ingresos propios − gastos"
+                value={flows.ownResult}
+                formula={`Base ${formatCurrency(incomeSummary.ownBaseIncome)} − gastos ${formatCurrency(expenseTotal)} + adicionales ${formatCurrency(incomeSummary.additionalIncome)}`}
+                negativeMessage="Los gastos superan los ingresos propios de este flujo."
+              />
+              <FlowCard
+                title="Flujo 2 · Flujo 1 + aportes familiares"
+                value={flows.familyResult}
+                formula={`${formatCurrency(flows.ownResult)} + aportes familiares ${formatCurrency(incomeSummary.familyContribution)}`}
+                negativeMessage="Este flujo queda por debajo de $0, incluso al sumar los aportes familiares del mes."
+              />
               <Text
-                variant="bodySmall"
+                variant="bodyMedium"
                 style={{ color: theme.colors.onSurfaceVariant }}
               >
                 Son indicadores informativos del mes: no crean movimientos y no
@@ -289,6 +278,8 @@ export function SummaryScreen({ navigation }: Props) {
             <Button
               icon="format-list-bulleted"
               mode="outlined"
+              contentStyle={styles.actionTarget}
+              accessibilityHint="Abre el detalle de los gastos del mes seleccionado"
               onPress={() => navigation.navigate('MonthDetail', { month })}
             >
               Ver gastos del mes
@@ -296,6 +287,8 @@ export function SummaryScreen({ navigation }: Props) {
             <Button
               icon="cash"
               mode="outlined"
+              contentStyle={styles.actionTarget}
+              accessibilityHint="Abre la lista de ingresos"
               onPress={() => navigation.navigate('Incomes')}
             >
               Ver ingresos
@@ -313,6 +306,45 @@ function SummaryLine({ label, value }: { label: string; value: number }) {
       <Text variant="bodyMedium">{label}</Text>
       <Text variant="bodyMedium">{formatCurrency(value)}</Text>
     </View>
+  );
+}
+
+function FlowCard({
+  title,
+  value,
+  formula,
+  negativeMessage,
+}: {
+  title: string;
+  value: number;
+  formula: string;
+  negativeMessage: string;
+}) {
+  const theme = useTheme();
+
+  return (
+    <Card mode="outlined" style={styles.flowCard}>
+      <Card.Content style={styles.flowContent}>
+        <Text variant="titleSmall">{title}</Text>
+        <Text
+          variant="headlineSmall"
+          style={{
+            color: value < 0 ? theme.colors.error : theme.colors.onSurface,
+            fontWeight: '700',
+          }}
+        >
+          {formatCurrency(value)}
+        </Text>
+        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+          {formula}
+        </Text>
+        {value < 0 ? (
+          <Text variant="bodySmall" style={{ color: theme.colors.error }}>
+            {negativeMessage}
+          </Text>
+        ) : null}
+      </Card.Content>
+    </Card>
   );
 }
 
@@ -337,8 +369,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   monthName: {
+    flex: 1,
     minWidth: 160,
     textAlign: 'center',
+  },
+  actionTarget: {
+    minHeight: 48,
   },
   totalCard: {
     borderRadius: 16,

@@ -169,17 +169,13 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
       >
         <Card mode="outlined" style={styles.card}>
           <Card.Content style={styles.content}>
-            <Text variant="headlineSmall">
-              {isEditing ? 'Editar gasto' : 'Nuevo gasto'}
-            </Text>
-
             <TouchableOpacity
               testID="input-fecha"
               style={styles.dateField}
               onPress={showDatePicker}
               activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel="Seleccionar fecha"
+              accessibilityLabel={`Fecha del gasto: ${values.date}. Toca para cambiarla.`}
             >
               <TextInput
                 label="Fecha"
@@ -193,7 +189,7 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                 right={
                   <TextInput.Icon
                     icon="calendar"
-                    accessibilityLabel="Seleccionar fecha"
+                    accessibilityLabel="Cambiar fecha del gasto"
                     forceTextInputFocus={false}
                     onPress={showDatePicker}
                     color={
@@ -205,19 +201,14 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                 }
               />
             </TouchableOpacity>
-            <HelperText
-              type={fieldErrors.date ? 'error' : 'info'}
-              visible
-            >
-              {fieldErrors.date ?? 'Toca para seleccionar la fecha.'}
+            <HelperText type="error" visible={Boolean(fieldErrors.date)}>
+              {fieldErrors.date}
             </HelperText>
 
             <TextInput
               testID="input-descripcion"
               label="Descripción"
               mode="outlined"
-              multiline
-              numberOfLines={3}
               value={values.description}
               onChangeText={(text) => setField('description', text)}
               error={Boolean(fieldErrors.description)}
@@ -229,10 +220,11 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               ]}
             />
             <HelperText
-              type={fieldErrors.description ? 'error' : 'info'}
-              visible
+              type="error"
+              visible={Boolean(fieldErrors.description)}
+              style={styles.helperText}
             >
-              {fieldErrors.description ?? 'Describe el gasto realizado.'}
+              {fieldErrors.description}
             </HelperText>
 
             <TextInput
@@ -252,12 +244,14 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
             />
             <HelperText
               type={fieldErrors.amount ? 'error' : 'info'}
-              visible
+              visible={
+                Boolean(fieldErrors.amount) ||
+                Boolean(isEditing && expense && !Number.isInteger(expense.amount))
+              }
+              style={styles.helperText}
             >
               {fieldErrors.amount ??
-                (isEditing && expense && !Number.isInteger(expense.amount)
-                  ? 'El importe fraccionario existente se conserva si no lo cambias.'
-                  : 'Pesos colombianos sin decimales. Ejemplo: 12500.')}
+                'El importe fraccionario existente se conserva si no lo cambias.'}
             </HelperText>
 
             <Menu
@@ -269,6 +263,9 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                   icon="shape-outline"
                   onPress={() => setCategoryMenuVisible(true)}
                   disabled={categories.length === 0}
+                  accessibilityLabel={`Categoría del gasto: ${selectedCategory?.name ?? 'Sin categoría'}`}
+                  accessibilityHint="Abre la lista de categorías"
+                  contentStyle={styles.touchTarget}
                 >
                   {selectedCategory ? selectedCategory.name : 'Sin categoría'}
                 </Button>
@@ -295,11 +292,14 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               ))}
             </Menu>
 
-            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-              {categories.length === 0
-                ? 'No hay categorías registradas. El gasto se guardará sin categoría.'
-                : 'Selecciona una categoría opcional para este gasto.'}
-            </Text>
+            {categories.length === 0 ? (
+              <Text
+                variant="bodySmall"
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                Sin categorías registradas; puedes guardar el gasto así.
+              </Text>
+            ) : null}
 
             <View style={styles.classificationGroup}>
               <Text variant="titleSmall">
@@ -318,22 +318,26 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                   label="Personal"
                   value="personal"
                   position="leading"
+                  style={styles.radioItem}
                 />
                 <RadioButton.Item
                   testID="classification-household"
                   label="Del hogar"
                   value="household"
                   position="leading"
+                  style={styles.radioItem}
                 />
               </RadioButton.Group>
               <HelperText
                 type={fieldErrors.classification ? 'error' : 'info'}
-                visible
+                visible={
+                  Boolean(fieldErrors.classification) ||
+                  Boolean(isEditing && !values.classification)
+                }
+                style={styles.helperText}
               >
                 {fieldErrors.classification ??
-                  (isEditing && !values.classification
-                    ? 'Este gasto antiguo seguirá sin clasificar si no eliges una opción.'
-                    : 'Elige si este gasto es personal o del hogar.')}
+                  'Este gasto antiguo seguirá sin clasificar si no eliges una opción.'}
               </HelperText>
             </View>
 
@@ -426,7 +430,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 24,
+    padding: 16,
   },
   container: {
     flex: 1,
@@ -446,13 +450,23 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   textInput: {
-    marginBottom: 8,
+    marginBottom: 2,
   },
   dateField: {
     alignSelf: 'stretch',
   },
   dateInput: {
     paddingVertical: 12,
+  },
+  touchTarget: {
+    minHeight: 48,
+  },
+  helperText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  radioItem: {
+    minHeight: 48,
   },
   classificationGroup: {
     gap: 4,
