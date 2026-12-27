@@ -20,7 +20,8 @@ Uso en teléfono Android, con persistencia local SQLite y sin requerir conexión
 
 ## Capabilities and Constraints
 
-- Las capacidades confirmadas actualmente son registro, edición, eliminación, histórico mensual, detalle de mes y desglose por categoría.
+- Las capacidades confirmadas actualmente son registro, edición, eliminación, clasificación Personal/Del hogar independiente de la categoría, totales mensuales por clasificación, histórico mensual, detalle de mes y desglose por categoría.
+- Los gastos nuevos requieren clasificación. Los registros históricos se mantienen sin clasificar hasta que la persona los clasifique; no se les asigna una clasificación durante la migración. La descripción existente sirve como observación, sin duplicar campos.
 - El producto debe conservar operación offline y compatibilidad con bases SQLite existentes.
 - La propuesta visual de `design/Propuesta Verde Natural_ App de Gastos Hogar.png` fue confirmada por el usuario como referencia del resultado objetivo.
 - La gestión de categorías y categorías iniciales forma parte del alcance solicitado. Las reglas de edición o eliminación de categorías usadas deben proteger los gastos existentes.

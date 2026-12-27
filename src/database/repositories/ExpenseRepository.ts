@@ -1,5 +1,9 @@
 import { getDatabase } from '@database/sqlite';
-import type { Expense, MonthlySummary } from '@features/expenses/types';
+import type {
+  Expense,
+  ExpenseClassification,
+  MonthlySummary,
+} from '@features/expenses/types';
 
 type ExpenseRow = {
   id: number;
@@ -7,6 +11,7 @@ type ExpenseRow = {
   description: string;
   amount: number;
   category_id: number | null;
+  classification: string | null;
   created_at: string;
   updated_at: string;
   category_name: string | null;
@@ -17,6 +22,7 @@ export type CreateExpenseInput = {
   description: string;
   amount: number;
   categoryId?: number;
+  classification: ExpenseClassification;
 };
 
 export type UpdateExpenseInput = {
@@ -25,6 +31,7 @@ export type UpdateExpenseInput = {
   description: string;
   amount: number;
   categoryId?: number;
+  classification: ExpenseClassification | null;
 };
 
 export type ExpenseWithCategory = Expense & {
@@ -42,16 +49,18 @@ export const ExpenseRepository = {
           description,
           amount,
           category_id,
+          classification,
           created_at,
           updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?);
+        VALUES (?, ?, ?, ?, ?, ?, ?);
       `,
       [
         input.date,
         input.description,
         input.amount,
         input.categoryId ?? null,
+        input.classification,
         now,
         now,
       ],
@@ -63,6 +72,7 @@ export const ExpenseRepository = {
       description: input.description,
       amount: input.amount,
       categoryId: input.categoryId,
+      classification: input.classification,
       createdAt: now,
       updatedAt: now,
     };
@@ -78,6 +88,7 @@ export const ExpenseRepository = {
           e.description,
           e.amount,
           e.category_id,
+          e.classification,
           e.created_at,
           e.updated_at,
           c.name AS category_name
@@ -103,6 +114,7 @@ export const ExpenseRepository = {
           description = ?,
           amount = ?,
           category_id = ?,
+          classification = ?,
           updated_at = ?
         WHERE id = ?;
       `,
@@ -111,6 +123,7 @@ export const ExpenseRepository = {
         input.description,
         input.amount,
         input.categoryId ?? null,
+        input.classification,
         new Date().toISOString(),
         input.id,
       ],
@@ -133,6 +146,7 @@ export const ExpenseRepository = {
           e.description,
           e.amount,
           e.category_id,
+          e.classification,
           e.created_at,
           e.updated_at,
           c.name AS category_name
@@ -155,6 +169,7 @@ export const ExpenseRepository = {
           e.description,
           e.amount,
           e.category_id,
+          e.classification,
           e.created_at,
           e.updated_at,
           c.name AS category_name
@@ -197,9 +212,20 @@ function mapExpenseRow(row: ExpenseRow): Expense {
     description: row.description,
     amount: row.amount,
     categoryId: row.category_id ?? undefined,
+    classification: mapClassification(row.classification),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+function mapClassification(
+  value: string | null,
+): ExpenseClassification | undefined {
+  if (value === 'personal' || value === 'household') {
+    return value;
+  }
+
+  return undefined;
 }
 
 function mapExpenseWithCategoryRow(row: ExpenseRow): ExpenseWithCategory {

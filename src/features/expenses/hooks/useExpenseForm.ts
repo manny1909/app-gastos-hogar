@@ -1,12 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { CategoryRepository, ExpenseRepository } from '@database/repositories';
-import type { Category, Expense } from '@features/expenses/types';
-import { currentDate, parseAmountInput, parseExpenseDate } from '../utils';
+import type {
+  Category,
+  Expense,
+  ExpenseClassification,
+} from '@features/expenses/types';
+import {
+  currentDate,
+  parseAmountInput,
+  parseExpenseDate,
+  validateExpenseClassification,
+} from '../utils';
 
 export type ExpenseFormValues = {
   amount: string;
   categoryId: string;
+  classification: ExpenseClassification | '';
   date: string;
   description: string;
 };
@@ -16,6 +26,7 @@ type FieldErrors = Partial<Record<keyof ExpenseFormValues, string>>;
 type SavePayload = {
   amount: number;
   categoryId?: number;
+  classification?: ExpenseClassification;
   date: string;
   description: string;
 };
@@ -24,6 +35,7 @@ function createEmptyValues(): ExpenseFormValues {
   return {
     amount: '',
     categoryId: '',
+    classification: '',
     date: currentDate(),
     description: '',
   };
@@ -76,6 +88,7 @@ export function useExpenseForm(expenseId?: number) {
           setValues({
             amount: String(expenseResult.amount),
             categoryId: expenseResult.categoryId ? String(expenseResult.categoryId) : '',
+            classification: expenseResult.classification ?? '',
             date: expenseResult.date,
             description: expenseResult.description,
           });
@@ -118,7 +131,7 @@ export function useExpenseForm(expenseId?: number) {
       return null;
     }
 
-    const { errors, payload } = parseForm(values, expense?.amount);
+    const { errors, payload } = parseForm(values, expense?.amount, isEditing);
 
     if (!payload) {
       setFieldErrors(errors);
@@ -134,13 +147,24 @@ export function useExpenseForm(expenseId?: number) {
       if (isEditing && expenseId != null) {
         await ExpenseRepository.update({
           ...payload,
+          classification: payload.classification ?? null,
           id: expenseId,
         });
 
         return await ExpenseRepository.findById(expenseId);
       }
 
-      return await ExpenseRepository.create(payload);
+      if (!payload.classification) {
+        setFieldErrors({
+          classification: validateExpenseClassification('', true),
+        });
+        return null;
+      }
+
+      return await ExpenseRepository.create({
+        ...payload,
+        classification: payload.classification,
+      });
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -196,7 +220,11 @@ export function useExpenseForm(expenseId?: number) {
   };
 }
 
-function parseForm(values: ExpenseFormValues, preservedAmount?: number): {
+function parseForm(
+  values: ExpenseFormValues,
+  preservedAmount: number | undefined,
+  isEditing: boolean,
+): {
   errors: FieldErrors;
   payload: SavePayload | null;
 } {
@@ -217,7 +245,21 @@ function parseForm(values: ExpenseFormValues, preservedAmount?: number): {
     errors.description = 'La descripción es obligatoria.';
   }
 
-  if (!dateResult.valid || !amountResult.valid || !description) {
+  const classificationError = validateExpenseClassification(
+    values.classification,
+    !isEditing,
+  );
+
+  if (classificationError) {
+    errors.classification = classificationError;
+  }
+
+  if (
+    !dateResult.valid ||
+    !amountResult.valid ||
+    !description ||
+    classificationError
+  ) {
     return { errors, payload: null };
   }
 
@@ -231,6 +273,7 @@ function parseForm(values: ExpenseFormValues, preservedAmount?: number): {
         categoryId != null && Number.isInteger(categoryId) && categoryId > 0
           ? categoryId
           : undefined,
+      classification: values.classification || undefined,
       date: dateResult.date,
       description,
     },

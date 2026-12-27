@@ -8,13 +8,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
 import {
   CategoryBreakdownCard,
+  ClassificationTotalsCard,
   StateCard,
 } from '@features/expenses/components';
 import { useMonthDetail } from '@features/expenses/hooks';
 import {
   formatCurrency,
   formatMonthName,
+  getExpenseClassificationLabel,
   summarizeByCategory,
+  summarizeByClassification,
 } from '@features/expenses/utils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MonthDetail'>;
@@ -32,6 +35,7 @@ export function MonthDetailScreen({ route }: Props) {
   );
 
   const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const classificationTotals = summarizeByClassification(expenses);
   const monthName = formatMonthName(month);
   const showSummary = expenses.length > 0 || (!loading && !error);
   const breakdown = summarizeByCategory(expenses);
@@ -83,6 +87,7 @@ export function MonthDetailScreen({ route }: Props) {
               />
             ) : null}
 
+            <ClassificationTotalsCard totals={classificationTotals} />
             <CategoryBreakdownCard breakdown={breakdown} />
           </View>
         }
@@ -96,7 +101,13 @@ export function MonthDetailScreen({ route }: Props) {
                     variant="bodySmall"
                     style={{ color: theme.colors.onSurfaceVariant }}
                   >
-                    {item.date} - {item.categoryName ?? 'Sin categorÃ­a'}
+                    {item.date} · Categoría: {item.categoryName ?? 'Sin categoría'}
+                  </Text>
+                  <Text
+                    variant="bodySmall"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    Clasificación: {getExpenseClassificationLabel(item.classification)}
                   </Text>
                 </View>
                 <Text variant="titleMedium">{formatCurrency(item.amount)}</Text>

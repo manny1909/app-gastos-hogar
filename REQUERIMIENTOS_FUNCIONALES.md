@@ -290,16 +290,16 @@ La evolución funcional se considerará satisfactoria cuando:
 9.  Los cálculos de flujo y excedentes se implementen únicamente con reglas verificables.
 10. No se incorporen funcionalidades expresamente excluidas.
 
-## 10. Definiciones pendientes para implementación
+## 10. Definiciones funcionales para implementación
 
-Los siguientes puntos se limitan a las decisiones necesarias para completar las funcionalidades de este documento. No constituyen nuevos requerimientos de producto.
+La tabla conserva los identificadores de las definiciones funcionales. Las decisiones aprobadas se documentan como resueltas; las pendientes no deben implementarse hasta recibir aprobación.
 
 | ID    | Definición                                                                                  | Relevancia                                                        |
 |-------|---------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
 | DF-01 | Tratamiento de pagos directos realizados por familiares y dinero administrado por terceros. | Antes de calcular dinero disponible o excedentes.                 |
 | DF-02 | Categorías exactas de alimentación y aseo que participan en la comparación.                 | Antes del cálculo de excedente familiar.                          |
 | DF-03 | Tratamiento de sobrantes y movimientos correspondientes a meses diferentes.                 | Antes del cálculo de excedente familiar.                          |
-| DF-04 | Valor inicial y tratamiento de la clasificación personal/hogar para registros existentes.   | Antes de modificar la persistencia de gastos.                     |
+| DF-04 | Valor inicial y tratamiento de la clasificación personal/hogar para registros existentes.   | Resuelta por aprobación del usuario (2026-12-27): nuevos gastos requieren clasificación; los anteriores permanecen sin clasificar y la migración no los reclasifica. |
 | DF-05 | Definición precisa de flujo mensual y dinero disponible.                                    | Antes de presentar estos indicadores como resultados financieros. |
 
 Las particularidades observadas en hojas de cálculo de meses concretos deben contrastarse con la regla general antes de trasladarse a la aplicación. No se deben reproducir ajustes aislados sin comprobar su significado.

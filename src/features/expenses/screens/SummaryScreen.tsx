@@ -20,6 +20,7 @@ import type {
 } from '@app/navigation/AppNavigator';
 import {
   CategoryBreakdownCard,
+  ClassificationTotalsCard,
   StateCard,
 } from '@features/expenses/components';
 import { useMonthDetail } from '@features/expenses/hooks';
@@ -29,6 +30,7 @@ import {
   formatMonthName,
   shiftMonthKey,
   summarizeByCategory,
+  summarizeByClassification,
 } from '@features/expenses/utils';
 
 type Props = CompositeScreenProps<
@@ -41,6 +43,7 @@ export function SummaryScreen({ navigation }: Props) {
   const [month, setMonth] = useState(currentMonthKey);
   const { error, expenses, loading, loadMonthExpenses } = useMonthDetail(month);
   const breakdown = summarizeByCategory(expenses);
+  const classificationTotals = summarizeByClassification(expenses);
   const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
 
   useFocusEffect(
@@ -126,6 +129,8 @@ export function SummaryScreen({ navigation }: Props) {
                 </Text>
               </Card.Content>
             </Card>
+
+            <ClassificationTotalsCard totals={classificationTotals} />
 
             {breakdown.length ? (
               <CategoryBreakdownCard breakdown={breakdown} />

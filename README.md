@@ -5,13 +5,14 @@ Aplicación Android offline para registrar, editar y consultar los gastos del ho
 ## Funciones actuales
 
 - Alta, edición y eliminación de gastos con confirmación.
+- Clasificación independiente de la categoría: Personal o Del hogar. Los gastos históricos sin clasificación permanecen así hasta que la persona los clasifique. La descripción existente sirve como observación, sin duplicar campos.
 - Selección de fecha con calendario nativo (Android) y almacenamiento como fecha civil estricta `AAAA-MM-DD`.
 - Valor en pesos colombianos enteros (sin decimales en la entrada).
-- Inicio con selección de mes, total, desglose por categoría y gastos registrados.
-- Histórico de gastos agrupado por fecha, con búsqueda por descripción, categoría, fecha o valor.
-- Resumen mensual y detalle de gastos por categoría.
+- Inicio con selección de mes, total, totales por clasificación (personal, del hogar y sin clasificar), desglose por categoría y gastos registrados.
+- Histórico de gastos agrupado por fecha, con búsqueda por descripción, categoría, clasificación, fecha o valor.
+- Resumen mensual y detalle de gastos por clasificación y categoría.
 - Gestión de categorías con seis categorías iniciales en una instalación nueva.
-- Exportación local CSV compatible con Excel, mediante el menú nativo para compartir/guardar.
+- Exportación local CSV compatible con Excel, incluyendo categoría y clasificación, mediante el menú nativo para compartir/guardar.
 - Tema seleccionable (claro, oscuro o el del dispositivo), guardado localmente.
 - Persistencia local con Expo SQLite, sin servicios externos.
 
@@ -62,7 +63,7 @@ npm test
 - `test` ejecuta `jest` con el preset `jest-expo`.
 - No hay configuración de lint en el proyecto.
 
-Las pruebas cubren lógica pura de fechas, importes, exportación CSV y desglose por categoría. No se ejecutan pruebas de repositorio contra SQLite nativo porque `expo-sqlite` no corre en Node; la verificación de consultas y del flujo Android es manual y requiere emulador o dispositivo.
+Las pruebas cubren lógica pura de fechas, importes, clasificación, exportación CSV y desglose por categoría. No se ejecutan pruebas de repositorio contra `expo-sqlite` nativo porque no corre en Node; la compatibilidad de migraciones se comprueba con una base SQLite de prueba y el flujo visual de Android requiere emulador o dispositivo.
 
 La app usa Expo SDK 56. La validación visual se realizó con Expo Go en un emulador Android; no se generó un APK.
 
@@ -72,7 +73,8 @@ Antes de una compilación APK, `npx expo-doctor` debe revisarse: actualmente det
 
 - La fecha se guarda como fecha civil `AAAA-MM-DD`, sin hora ni conversión a UTC.
 - La columna `amount` se conserva como `REAL` por compatibilidad. La entrada nueva exige pesos enteros; si existieran valores fraccionarios previos, la visualización no los redondea a cero.
-- No se recrea, resetea ni migra la base de datos local en esta etapa.
+- La migración SQLite versión 3 agrega `expenses.classification` como columna nullable. Los gastos existentes quedan sin clasificar; no se asigna una clasificación automáticamente.
+- Los gastos nuevos requieren la clasificación Personal o Del hogar. Al editar un gasto histórico sin clasificación, se conserva sin clasificar si la persona no elige una opción.
 - Los registros preexistentes con una fecha inválida no se reparan ni se eliminan automáticamente. Siguen visibles en la lista completa de la portada, pero SQLite `strftime` no puede asociarlos con un mes y por eso no participan en los totales mensuales.
 
 ## Estructura

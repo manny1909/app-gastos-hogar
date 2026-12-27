@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { Card, Text, useTheme } from 'react-native-paper';
+import { Card, Icon, Text, useTheme } from 'react-native-paper';
 
 import type { CategoryBreakdown } from '@features/expenses/utils';
 import { formatCurrency, formatPercentage } from '@features/expenses/utils';
@@ -21,13 +21,24 @@ const darkChartColors = [
   '#FF9C85',
 ];
 
+const categoryIcons: Record<string, string> = {
+  Alimentación: 'silverware-fork-knife',
+  Vivienda: 'home-outline',
+  Transporte: 'bus',
+  Servicios: 'lightning-bolt-outline',
+  Salud: 'medical-bag',
+  Otros: 'cart-outline',
+};
+
 type Props = {
   breakdown: CategoryBreakdown[];
+  showDistributionBar?: boolean;
   title?: string;
 };
 
 export function CategoryBreakdownCard({
   breakdown,
+  showDistributionBar = true,
   title = 'Por categoría',
 }: Props) {
   const theme = useTheme();
@@ -41,43 +52,48 @@ export function CategoryBreakdownCard({
     <Card mode="outlined" style={styles.card}>
       <Card.Content style={styles.content}>
         <Text variant="titleMedium">{title}</Text>
-        <View
-          accessibilityRole="summary"
-          accessibilityLabel="Distribución de gastos por categoría"
-          style={[
-            styles.stackedBar,
-            { backgroundColor: theme.colors.surfaceVariant },
-          ]}
-        >
-          {breakdown.map((item, index) => (
-            <View
-              key={item.name}
-              style={[
-                styles.segment,
-                {
-                  backgroundColor: chartColors[index % chartColors.length],
-                  flex: item.percentage,
-                },
-              ]}
-            />
-          ))}
-        </View>
+        {showDistributionBar ? (
+          <View
+            accessibilityRole="summary"
+            accessibilityLabel="Distribución de gastos por categoría"
+            style={[
+              styles.stackedBar,
+              { backgroundColor: theme.colors.surfaceVariant },
+            ]}
+          >
+            {breakdown.map((item, index) => (
+              <View
+                key={item.name}
+                style={[
+                  styles.segment,
+                  {
+                    backgroundColor: chartColors[index % chartColors.length],
+                    flex: item.percentage,
+                  },
+                ]}
+              />
+            ))}
+          </View>
+        ) : null}
         {breakdown.map((item, index) => (
           <View key={item.name} style={styles.row}>
-            <View
-              style={[
-                styles.colorDot,
-                { backgroundColor: chartColors[index % chartColors.length] },
-              ]}
+            <Icon
+              source={categoryIcons[item.name] ?? 'tag-outline'}
+              size={22}
+              color={chartColors[index % chartColors.length]}
             />
             <View style={styles.name}>
-              <Text variant="bodyMedium">{item.name}</Text>
-              <Text
-                variant="bodySmall"
-                style={{ color: theme.colors.onSurfaceVariant }}
-              >
-                {formatPercentage(item.percentage)}
-              </Text>
+              <View style={styles.labelRow}>
+                <Text variant="bodyMedium" numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <Text
+                  variant="bodySmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  {formatPercentage(item.percentage)}
+                </Text>
+              </View>
             </View>
             <Text variant="bodyMedium">{formatCurrency(item.total)}</Text>
           </View>
@@ -92,7 +108,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   content: {
-    gap: 14,
+    gap: 12,
   },
   stackedBar: {
     borderRadius: 4,
@@ -108,12 +124,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
-  colorDot: {
-    borderRadius: 6,
-    height: 12,
-    width: 12,
-  },
   name: {
     flex: 1,
+  },
+  labelRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'space-between',
   },
 });

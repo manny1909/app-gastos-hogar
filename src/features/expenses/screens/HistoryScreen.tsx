@@ -24,6 +24,7 @@ import { useExpensesList } from '@features/expenses/hooks';
 import {
   currentDate,
   formatCurrency,
+  getExpenseClassificationLabel,
   parseExpenseDate,
 } from '@features/expenses/utils';
 
@@ -59,6 +60,7 @@ export function HistoryScreen({ navigation }: Props) {
       [
         expense.description,
         expense.categoryName ?? 'Sin categoría',
+        getExpenseClassificationLabel(expense.classification),
         expense.date,
         formatCurrency(expense.amount),
       ].some((value) => value.toLocaleLowerCase('es-CO').includes(normalizedQuery)),
@@ -85,7 +87,7 @@ export function HistoryScreen({ navigation }: Props) {
               variant="bodyMedium"
               style={{ color: theme.colors.onSurfaceVariant }}
             >
-              Encuentra un gasto por nombre, categoría, fecha o valor.
+              Busca por descripción, categoría, clasificación, fecha o valor.
             </Text>
             <TextInput
               testID="history-search"
@@ -153,7 +155,13 @@ export function HistoryScreen({ navigation }: Props) {
                   variant="bodySmall"
                   style={{ color: theme.colors.onSurfaceVariant }}
                 >
-                  {item.categoryName ?? 'Sin categoría'}
+                  Categoría: {item.categoryName ?? 'Sin categoría'}
+                </Text>
+                <Text
+                  variant="bodySmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  Clasificación: {getExpenseClassificationLabel(item.classification)}
                 </Text>
               </View>
               <Text variant="titleSmall">{formatCurrency(item.amount)}</Text>

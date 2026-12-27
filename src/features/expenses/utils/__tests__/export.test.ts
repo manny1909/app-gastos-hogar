@@ -11,6 +11,18 @@ describe('expensesToCsv', () => {
         description: 'Compra, mercado',
         amount: 12500,
         categoryId: 1,
+        classification: 'personal',
+        categoryName: 'Alimentación',
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        id: 2,
+        date: '2026-12-25',
+        description: 'Leche',
+        amount: 5000,
+        categoryId: 1,
+        classification: 'household',
         categoryName: 'Alimentación',
         createdAt: '',
         updatedAt: '',
@@ -18,8 +30,9 @@ describe('expensesToCsv', () => {
     ]);
 
     expect(csv).toBe(
-      '\uFEFF"Fecha";"Descripción";"Valor COP";"Categoría"\r\n' +
-        '"2026-12-24";"Compra, mercado";"12500";"Alimentación"',
+      '\uFEFF"Fecha";"Descripción";"Valor COP";"Categoría";"Clasificación"\r\n' +
+        '"2026-12-24";"Compra, mercado";"12500";"Alimentación";"Personal"\r\n' +
+        '"2026-12-25";"Leche";"5000";"Alimentación";"Del hogar"',
     );
   });
 
@@ -39,5 +52,6 @@ describe('expensesToCsv', () => {
 
     expect(csv).toContain(`"'=HYPERLINK(""https://example.invalid"")"`);
     expect(csv).toContain('"Sin categoría"');
+    expect(csv).toContain('"Sin clasificar"');
   });
 });

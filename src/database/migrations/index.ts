@@ -61,6 +61,37 @@ const migrations: Migration[] = [
       }
     },
   },
+  {
+    version: 3,
+    up: async (database) => {
+      await database.execAsync('BEGIN IMMEDIATE;');
+
+      try {
+        const table = await database.getFirstAsync<{ sql: string | null }>(
+          "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'expenses';",
+        );
+
+        if (!table) {
+          throw new Error('La tabla expenses no existe.');
+        }
+
+        const columns = await database.getAllAsync<{ name: string }>(
+          'PRAGMA table_info(expenses);',
+        );
+
+        if (!columns.some((column) => column.name === 'classification')) {
+          await database.execAsync(
+            'ALTER TABLE expenses ADD COLUMN classification TEXT NULL;',
+          );
+        }
+
+        await database.execAsync('COMMIT;');
+      } catch (error) {
+        await database.execAsync('ROLLBACK;');
+        throw error;
+      }
+    },
+  },
 ];
 
 export async function runMigrations() {

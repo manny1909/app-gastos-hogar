@@ -10,6 +10,7 @@ import {
   Card,
   Dialog,
   FAB,
+  Icon,
   Menu,
   Portal,
   Text,
@@ -24,13 +25,16 @@ import type {
 import type { ExpenseWithCategory } from '@database/repositories/ExpenseRepository';
 import {
   CategoryBreakdownCard,
+  ClassificationTotalsCard,
   StateCard,
 } from '@features/expenses/components';
 import { useExpensesList } from '@features/expenses/hooks';
 import {
   currentMonthKey,
   formatCurrency,
+  getExpenseClassificationLabel,
   formatMonthName,
+  summarizeByClassification,
   shiftMonthKey,
   summarizeByCategory,
 } from '@features/expenses/utils';
@@ -71,6 +75,7 @@ export function ExpensesScreen({ navigation }: Props) {
   );
 
   const total = monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const classificationTotals = summarizeByClassification(monthlyExpenses);
   const categoryBreakdown = summarizeByCategory(monthlyExpenses);
   const showSummary = expenses.length > 0 || (!loading && !error);
   const monthOptions = Array.from({ length: 24 }, (_, index) =>
@@ -88,18 +93,11 @@ export function ExpensesScreen({ navigation }: Props) {
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={styles.titleRow}>
-              <View style={styles.titleContent}>
-                <Text testID="lbl-titulo" variant="headlineMedium" style={styles.title}>
-                  Gastos del hogar
-                </Text>
-              </View>
+              <Icon source="home" size={26} color={theme.colors.primary} />
+              <Text testID="lbl-titulo" variant="titleLarge" style={styles.title}>
+                Gastos Hogar
+              </Text>
             </View>
-            <Text
-              variant="bodyLarge"
-              style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
-            >
-              Tus gastos, organizados por mes y categoría.
-            </Text>
 
             {showSummary ? (
               <>
@@ -158,7 +156,11 @@ export function ExpensesScreen({ navigation }: Props) {
                     </Text>
                   </Card.Content>
                 </Card>
-                <CategoryBreakdownCard breakdown={categoryBreakdown} />
+                <ClassificationTotalsCard totals={classificationTotals} />
+                <CategoryBreakdownCard
+                  breakdown={categoryBreakdown}
+                  showDistributionBar={false}
+                />
               </>
             ) : null}
 
@@ -185,7 +187,13 @@ export function ExpensesScreen({ navigation }: Props) {
                     variant="bodySmall"
                     style={{ color: theme.colors.onSurfaceVariant }}
                   >
-                    {item.date} - {item.categoryName ?? 'Sin categoría'}
+                    {item.date} · Categoría: {item.categoryName ?? 'Sin categoría'}
+                  </Text>
+                  <Text
+                    variant="bodySmall"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    Clasificación: {getExpenseClassificationLabel(item.classification)}
                   </Text>
                 </View>
                 <Text variant="titleMedium">{formatCurrency(item.amount)}</Text>
@@ -288,9 +296,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    padding: 24,
-    paddingBottom: 100,
-    gap: 16,
+    padding: 16,
+    paddingBottom: 104,
+    gap: 14,
   },
   header: {
     gap: 12,
@@ -298,17 +306,10 @@ const styles = StyleSheet.create({
   titleRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
-    justifyContent: 'space-between',
-  },
-  titleContent: {
-    flex: 1,
+    gap: 10,
   },
   title: {
     fontWeight: '700',
-  },
-  subtitle: {
-    maxWidth: 420,
   },
   summaryCard: {
     borderRadius: 16,

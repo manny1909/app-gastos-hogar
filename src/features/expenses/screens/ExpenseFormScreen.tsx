@@ -16,6 +16,7 @@ import {
   HelperText,
   Menu,
   Portal,
+  RadioButton,
   Text,
   TextInput,
   useTheme,
@@ -300,6 +301,42 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                 : 'Selecciona una categoría opcional para este gasto.'}
             </Text>
 
+            <View style={styles.classificationGroup}>
+              <Text variant="titleSmall">
+                {isEditing ? 'Clasificación' : 'Clasificación *'}
+              </Text>
+              <RadioButton.Group
+                value={values.classification}
+                onValueChange={(value) => {
+                  if (value === 'personal' || value === 'household') {
+                    setField('classification', value);
+                  }
+                }}
+              >
+                <RadioButton.Item
+                  testID="classification-personal"
+                  label="Personal"
+                  value="personal"
+                  position="leading"
+                />
+                <RadioButton.Item
+                  testID="classification-household"
+                  label="Del hogar"
+                  value="household"
+                  position="leading"
+                />
+              </RadioButton.Group>
+              <HelperText
+                type={fieldErrors.classification ? 'error' : 'info'}
+                visible
+              >
+                {fieldErrors.classification ??
+                  (isEditing && !values.classification
+                    ? 'Este gasto antiguo seguirá sin clasificar si no eliges una opción.'
+                    : 'Elige si este gasto es personal o del hogar.')}
+              </HelperText>
+            </View>
+
             {inlineMessage ? (
               <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
                 {inlineMessage}
@@ -416,6 +453,10 @@ const styles = StyleSheet.create({
   },
   dateInput: {
     paddingVertical: 12,
+  },
+  classificationGroup: {
+    gap: 4,
+    marginTop: 4,
   },
   actions: {
     gap: 12,

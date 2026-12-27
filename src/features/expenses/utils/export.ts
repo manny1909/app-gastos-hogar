@@ -1,13 +1,15 @@
 import type { ExpenseWithCategory } from '@database/repositories/ExpenseRepository';
+import { getExpenseClassificationLabel } from './classification';
 
 export function expensesToCsv(expenses: ExpenseWithCategory[]): string {
   const rows = [
-    ['Fecha', 'Descripción', 'Valor COP', 'Categoría'],
+    ['Fecha', 'Descripción', 'Valor COP', 'Categoría', 'Clasificación'],
     ...expenses.map((expense) => [
       expense.date,
       protectSpreadsheetText(expense.description),
       String(expense.amount),
       protectSpreadsheetText(expense.categoryName ?? 'Sin categoría'),
+      getExpenseClassificationLabel(expense.classification),
     ]),
   ];
 
