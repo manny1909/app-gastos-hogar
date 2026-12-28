@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { IncomeRepository } from '@database/repositories';
+import { IncomeRepository, LoanRepository } from '@database/repositories';
+import type { Loan } from '@features/loans/types';
+import { createOperationKey } from '@features/loans/utils';
 import type { Income } from '@features/incomes/types';
 import {
   parseIncomeForm,
@@ -19,11 +21,15 @@ function createEmptyValues(): IncomeFormValues {
     date: currentDate(),
     description: '',
     observation: '',
+    tipoDeRegistro: 'normal',
+    persona: '',
+    loanId: '',
   };
 }
 
 export function useIncomeForm(incomeId?: number) {
   const [values, setValues] = useState<IncomeFormValues>(createEmptyValues);
+  const [loanOptions, setLoanOptions] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -32,6 +38,7 @@ export function useIncomeForm(incomeId?: number) {
   const [fieldErrors, setFieldErrors] = useState<IncomeFieldErrors>({});
   const [income, setIncome] = useState<Income | null>(null);
   const busyRef = useRef(false);
+  const operationKeyRef = useRef<string | null>(null);
 
   const isEditing = typeof incomeId === 'number';
 
@@ -44,13 +51,22 @@ export function useIncomeForm(incomeId?: number) {
       setLoadError(null);
 
       try {
+        const [loansResult, incomeResult] = await Promise.all([
+          !isEditing
+            ? LoanRepository.findActiveByDirection('lent')
+            : Promise.resolve<Loan[]>([]),
+          isEditing && incomeId != null
+            ? IncomeRepository.findById(incomeId)
+            : Promise.resolve(null),
+        ]);
+
+        if (!isMounted) {
+          return;
+        }
+
+        setLoanOptions(loansResult);
+
         if (isEditing && incomeId != null) {
-          const incomeResult = await IncomeRepository.findById(incomeId);
-
-          if (!isMounted) {
-            return;
-          }
-
           if (!incomeResult) {
             setLoadError('El ingreso solicitado no existe.');
             setLoading(false);
@@ -65,6 +81,9 @@ export function useIncomeForm(incomeId?: number) {
             date: incomeResult.date,
             description: incomeResult.description,
             observation: incomeResult.observation ?? '',
+            tipoDeRegistro: 'normal',
+            persona: '',
+            loanId: '',
           });
         } else {
           setIncome(null);
@@ -96,7 +115,24 @@ export function useIncomeForm(incomeId?: number) {
     field: K,
     value: IncomeFormValues[K],
   ) {
-    setValues((current) => ({ ...current, [field]: value }));
+    operationKeyRef.current = null;
+    setValues((current) => {
+      if (field === 'tipoDeRegistro') {
+        return {
+          ...current,
+          [field]: value,
+          persona: '',
+          loanId: '',
+        };
+      }
+
+      return { ...current, [field]: value };
+    });
+    if (field === 'tipoDeRegistro') {
+      setFieldErrors({});
+      return;
+    }
+
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   }
 
@@ -105,10 +141,20 @@ export function useIncomeForm(incomeId?: number) {
       return null;
     }
 
+    const formValues = isEditing
+      ? { ...values, tipoDeRegistro: 'normal' as const, persona: '', loanId: '' }
+      : values;
+    const selectedLoan = loanOptions.find(
+      (loan) => String(loan.id) === formValues.loanId,
+    );
     const { errors, payload } = parseIncomeForm(
-      values,
+      formValues,
       income?.amount,
       isEditing,
+      {
+        loanBalance: selectedLoan?.balance,
+        loanExists: selectedLoan != null,
+      },
     );
 
     if (!payload) {
@@ -123,6 +169,10 @@ export function useIncomeForm(incomeId?: number) {
 
     try {
       if (isEditing && incomeId != null) {
+        if ('tipoDeRegistro' in payload) {
+          throw new Error('No se puede editar este tipo de registro.');
+        }
+
         await IncomeRepository.update({
           ...payload,
           id: incomeId,
@@ -131,7 +181,43 @@ export function useIncomeForm(incomeId?: number) {
         return await IncomeRepository.findById(incomeId);
       }
 
-      return await IncomeRepository.create(payload);
+      if ('tipoDeRegistro' in payload) {
+        const operationKey = operationKeyRef.current ?? createOperationKey();
+        operationKeyRef.current = operationKey;
+
+        if (payload.tipoDeRegistro === 'recovery') {
+          const loan = await LoanRepository.createRecovery({
+            loanId: payload.loanId,
+            date: payload.date,
+            amount: payload.amount,
+            description: payload.description,
+            observation: payload.observation,
+            category: payload.category,
+            origin: payload.origin,
+            operationKey,
+          });
+
+          operationKeyRef.current = null;
+          return loan;
+        }
+
+        const loan = await LoanRepository.createBorrowed({
+          person: payload.person,
+          date: payload.date,
+          amount: payload.amount,
+          description: payload.description,
+          category: payload.category,
+          origin: payload.origin,
+          operationKey,
+        });
+
+        operationKeyRef.current = null;
+        return loan;
+      }
+
+      const created = await IncomeRepository.create(payload);
+      operationKeyRef.current = null;
+      return created;
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -178,6 +264,7 @@ export function useIncomeForm(incomeId?: number) {
     isEditing,
     loadError,
     loading,
+    loanOptions,
     remove,
     save,
     saving,

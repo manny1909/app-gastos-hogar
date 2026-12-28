@@ -49,28 +49,76 @@ en texto obtenido de UIA.
 
 ## Preparación
 
-1. Leer `AGENTS.md` y `ARQUITECTURA.md`.
-2. Revisar cambios y criterios de aceptación.
-3. Confirmar que Metro responde:
+### Orden obligatorio de preparación
 
+1. **Verificar si el emulador Android ya está encendido y disponible**:
+   ```powershell
+   adb devices
+   ```
+   - Si el emulador aparece en la lista, continuar al paso 2.
+   - Si no aparece, iniciar el emulador y esperar a que termine de arrancar.
+
+2. **Iniciar el emulador si no está encendido**:
+   ```powershell
+   # Iniciar emulador (ajustar según la configuración del proyecto)
+   emulator -avd <nombre_avd>
+   ```
+   - Esperar hasta que el emulador esté completamente operativo.
+   - Verificar el estado en `adb devices`.
+
+3. **Confirmar que ADB reconoce el emulador y Android terminó de arrancar**:
+   ```powershell
+   adb devices
+   adb shell getprop sys.boot_completed
+   ```
+   - Confirmar que el dispositivo aparece en la lista.
+   - Confirmar que `sys.boot_completed` es `1`.
+
+4. **Verificar el estado de Metro/Expo**:
    ```powershell
    curl.exe --max-time 8 -s http://127.0.0.1:8081/status
    ```
+   - Si Metro está activo, continuar al paso 5.
+   - Si no está activo, iniciar Metro (ver paso 5).
 
-4. Confirmar el emulador:
-
+5. **Iniciar Metro/Expo en modo normal** (por defecto):
    ```powershell
-   adb devices
-   adb -s emulator-5554 reverse tcp:8081 tcp:8081
+   npx expo start --clear
    ```
+   - Mantener una única instancia de Metro.
+   - Guardar los logs en `C:\Users\Usuario\AppData\Local\Temp\opencode`.
+   - Esperar a que indique `Android Bundled` o `Ready`.
 
-5. Si Metro no está activo, iniciar una sola instancia y guardar sus logs en
-   `C:\Users\Usuario\AppData\Local\Temp\opencode`.
-6. Abrir Expo Go con `exp://127.0.0.1:8081` y esperar a que Metro indique
-   `Android Bundled`.
+   **Opcional - Modo Dev Client** (excepción explícita):
+   ```powershell
+   npx expo start --dev-client --clear
+   ```
+   - Usar únicamente cuando la tarea o el usuario indiquen explícitamente que las pruebas deben realizarse con Dev Client.
 
-No iniciar copias repetidas de Metro ni repetir indefinidamente una conexión
-ADB que falla. Tras dos intentos fallidos, detenerse y documentar el bloqueo.
+6. **Configurar la conexión entre el emulador y Metro**:
+   ```powershell
+   adb -s <emulator_id> reverse tcp:8081 tcp:8081
+   adb -s <emulator_id> forward tcp:8081 tcp:8081
+   ```
+   - Verificar la conexión con:
+     ```powershell
+     adb -s <emulator_id> shell curl -s http://127.0.0.1:8081/status
+     ```
+
+7. **Abrir la aplicación en el emulador**:
+   - Usar el navegador del emulador para abrir `exp://127.0.0.1:8081`.
+   - O usar la aplicación Expo Go si está instalada.
+   - Esperar a que la aplicación esté completamente cargada.
+
+8. **Comenzar las pruebas visuales**.
+
+### Reglas sobre Metro y Dev Client
+
+- Por defecto, utilizar Expo en modo normal mediante `npx expo start`.
+- No utilizar `npx expo start --dev-client` salvo que la tarea o el usuario indiquen explícitamente que las pruebas deben realizarse con Dev Client.
+- No asumir que se necesita Dev Client.
+- Mantener una única instancia de Metro y evitar procesos duplicados.
+- Conservar el registro de logs y las verificaciones necesarias para diagnosticar fallos.
 
 ## Capturas reproducibles
 
@@ -79,20 +127,15 @@ anterior:
 
 ```powershell
 $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
-& $adb -s emulator-5554 shell screencap -p /sdcard/visual.png
-& $adb -s emulator-5554 pull /sdcard/visual.png `
+& $adb -s <emulator_id> shell screencap -p /sdcard/visual.png
+& $adb -s <emulator_id> pull /sdcard/visual.png `
   "C:\Users\Usuario\AppData\Local\Temp\opencode\visual.png"
 ```
 
-Nombrar las capturas por estado:
+Nombrar las capturas por estado y funcionalidad:
 
-- `visual_income_list.png`
-- `visual_income_form_top.png`
-- `visual_income_form_bottom.png`
-- `visual_income_category_menu.png`
-- `visual_summary_top.png`
-- `visual_summary_flows.png`
-- `visual_summary_household.png`
+- `visual_<pantalla>_<estado>.png`
+- Ejemplos: `visual_lista_elementos.png`, `visual_formulario_campos.png`, `visual_componente_estado.png`
 
 Capturar la parte superior y la parte inferior de las pantallas con scroll.
 Una tarjeta parcialmente visible en una captura inicial no es un defecto por
@@ -110,8 +153,7 @@ Antes de tocar un control:
 
 Para controles ambiguos, usar `uiautomator dump` y bounds. No introducir texto
 en un formulario hasta confirmar que pertenece a la pantalla esperada. Esto
-evita escribir datos de ingresos en el formulario de gastos, un fallo ocurrido
-durante esta fase.
+evita escribir datos en formularios no deseados.
 
 No guardar datos reales durante una revisión visual. Para probar persistencia,
 usar datos claramente identificables de prueba y eliminarlos al terminar si la
@@ -130,32 +172,7 @@ Para cada pantalla afectada registrar:
 | Estados | carga, vacío, error y confirmación son comprensibles |
 | Scroll | contenido superior e inferior accesibles sin recorte permanente |
 | Accesibilidad | texto legible, contraste, etiquetas y controles distinguibles |
-| Datos | importes, fechas y totales visibles coinciden con el caso de prueba |
-
-## Casos para este proyecto
-
-Para ingresos:
-
-1. abrir `Ingresos`;
-2. verificar mes, total, cantidad y desglose propio/familiar;
-3. abrir `Nuevo ingreso`;
-4. revisar fecha, descripción, valor, origen, categoría y observación;
-5. abrir el menú y verificar `Salario`, `Aporte familiar` y `Otros ingresos`;
-6. guardar un caso propio y comprobar la lista;
-7. editar el valor y comprobar el total;
-8. abrir eliminar, comprobar el diálogo y confirmar;
-9. repetir la creación de un aporte familiar si se necesita verificar el
-   segundo flujo.
-
-Para Resumen:
-
-1. revisar gastos e ingresos del mes;
-2. comprobar ambos flujos de DF-05;
-3. desplazar y verificar completa la tarjeta de gasto real del hogar;
-4. verificar categorías `Alimentación`, `Servicios`, `Salud` y `Otros`;
-5. verificar la comparación de aportes familiares contra gasto del hogar;
-6. confirmar que el texto advierte que son indicadores informativos y no
-   ahorro, deuda ni dinero disponible automático.
+| Datos | valores visibles coinciden con el caso de prueba |
 
 ## Informe obligatorio
 

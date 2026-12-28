@@ -132,6 +132,34 @@ export function MoreScreen({ navigation }: Props) {
         <Card
           mode="outlined"
           style={styles.card}
+          onPress={() => navigation.navigate('Loans')}
+        >
+          <Card.Content style={styles.row}>
+            <Icon
+              source="hand-coin-outline"
+              size={26}
+              color={theme.colors.primary}
+            />
+            <View style={styles.cardText}>
+              <Text variant="titleMedium">Préstamos</Text>
+              <Text
+                variant="bodySmall"
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                Revisa lo que te deben y lo que debes.
+              </Text>
+            </View>
+            <Icon
+              source="chevron-right"
+              size={24}
+              color={theme.colors.onSurfaceVariant}
+            />
+          </Card.Content>
+        </Card>
+
+        <Card
+          mode="outlined"
+          style={styles.card}
           onPress={() => navigation.navigate('Export')}
         >
           <Card.Content style={styles.row}>

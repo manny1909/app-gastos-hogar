@@ -109,6 +109,7 @@ export const IncomeRepository = {
 
   async update(input: UpdateIncomeInput): Promise<void> {
     const database = await getDatabase();
+    await ensureIncomeIsNotLoanLinked(input.id);
 
     await database.runAsync(
       `
@@ -138,6 +139,7 @@ export const IncomeRepository = {
 
   async remove(id: number): Promise<void> {
     const database = await getDatabase();
+    await ensureIncomeIsNotLoanLinked(id);
 
     await database.runAsync('DELETE FROM incomes WHERE id = ?;', [id]);
   },
@@ -218,6 +220,22 @@ export const IncomeRepository = {
     }));
   },
 };
+
+async function ensureIncomeIsNotLoanLinked(id: number) {
+  const database = await getDatabase();
+  const linked = await database.getFirstAsync<{ id: number }>(
+    `SELECT id FROM loans WHERE income_id = ?
+     UNION ALL
+     SELECT id FROM loan_payments WHERE income_id = ?
+     LIMIT 1;`,
+    [id, id],
+  );
+  if (linked) {
+    throw new Error(
+      'Este ingreso está vinculado a un préstamo. Adminístralo desde el historial del préstamo para conservar los saldos.',
+    );
+  }
+}
 
 function mapIncomeRow(row: IncomeRow): Income {
   return {

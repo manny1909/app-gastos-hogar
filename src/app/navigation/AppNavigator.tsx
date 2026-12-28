@@ -9,6 +9,8 @@ import {
   MonthDetailScreen,
 } from '@features/expenses';
 import { IncomeFormScreen, IncomesScreen } from '@features/incomes';
+import { LoanDetailScreen, LoansScreen } from '@features/loans';
+import { SavingsScreen } from '@features/savings';
 import { MainTabs } from './MainTabs';
 
 export type RootStackParamList = {
@@ -19,6 +21,9 @@ export type RootStackParamList = {
   MonthDetail: { month: string };
   Categories: undefined;
   Export: undefined;
+  Savings: { month?: string; familyResult?: number } | undefined;
+  Loans: undefined;
+  LoanDetail: { loanId: number } | undefined;
 };
 
 export type MainTabParamList = {
@@ -92,6 +97,21 @@ export function AppNavigator() {
           name="Export"
           component={ExportScreen}
           options={{ title: 'Exportar' }}
+        />
+        <Stack.Screen
+          name="Savings"
+          component={SavingsScreen}
+          options={{ title: 'Ahorro' }}
+        />
+        <Stack.Screen
+          name="Loans"
+          component={LoansScreen}
+          options={{ title: 'Préstamos' }}
+        />
+        <Stack.Screen
+          name="LoanDetail"
+          component={LoanDetailScreen}
+          options={{ title: 'Detalle del préstamo' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

@@ -105,6 +105,7 @@ export const ExpenseRepository = {
 
   async update(input: UpdateExpenseInput): Promise<void> {
     const database = await getDatabase();
+    await ensureExpenseIsNotLoanLinked(input.id);
 
     await database.runAsync(
       `
@@ -132,6 +133,7 @@ export const ExpenseRepository = {
 
   async remove(id: number): Promise<void> {
     const database = await getDatabase();
+    await ensureExpenseIsNotLoanLinked(id);
 
     await database.runAsync('DELETE FROM expenses WHERE id = ?;', [id]);
   },
@@ -204,6 +206,22 @@ export const ExpenseRepository = {
     return rows;
   },
 };
+
+async function ensureExpenseIsNotLoanLinked(id: number) {
+  const database = await getDatabase();
+  const linked = await database.getFirstAsync<{ id: number }>(
+    `SELECT id FROM loans WHERE expense_id = ?
+     UNION ALL
+     SELECT id FROM loan_payments WHERE expense_id = ?
+     LIMIT 1;`,
+    [id, id],
+  );
+  if (linked) {
+    throw new Error(
+      'Este gasto está vinculado a un préstamo. Adminístralo desde el historial del préstamo para conservar los saldos.',
+    );
+  }
+}
 
 function mapExpenseRow(row: ExpenseRow): Expense {
   return {

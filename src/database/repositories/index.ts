@@ -11,3 +11,5 @@ export type {
   UpdateIncomeInput,
   MonthlyIncomeSummary,
 } from './IncomeRepository';
+export { LoanRepository } from './LoanRepository';
+export { SavingsRepository } from './SavingsRepository';

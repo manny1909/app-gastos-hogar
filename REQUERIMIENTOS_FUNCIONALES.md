@@ -3,7 +3,7 @@
 **Proyecto:** app-gastos-hogar  
 **Versión:** 2.0  
 **Estado:** propuesta funcional para revisión  
-**Ámbito:** ingresos, aportes familiares y clasificación de gastos
+**Ámbito:** ingresos, gastos, ahorro, préstamos y resumen integrado
 
 ## 1. Objetivo
 
@@ -37,7 +37,7 @@ La aplicación debe permitir conocer cuánto dinero se recibe, cuánto se gasta,
 - Reproducción literal de hojas de cálculo.
 - Comportamientos programados exclusivamente para meses concretos.
 
-Ahorro y préstamos se consideran posibles funcionalidades futuras. La propuesta de ahorro se documenta en [PROPUESTA_AHORRO_FUTURO.md](PROPUESTA_AHORRO_FUTURO.md); no forma parte de la implementación funcional aprobada.
+La ampliación aprobada de ahorro y préstamos se rige por la issue #13 del repositorio y sus tareas #14–#25. Esa decisión prevalece sobre las exclusiones históricas y la propuesta anterior de ahorro que aún aparece abajo; no se deben implementar intereses, cuotas, automatismos ni importación de Excel.
 
 ## 3. Contexto del producto
 

@@ -20,14 +20,14 @@ Uso en teléfono Android, con persistencia local SQLite y sin requerir conexión
 
 ## Capabilities and Constraints
 
-- Las capacidades confirmadas actualmente son registro, edición, eliminación y consulta mensual de gastos e ingresos; clasificación Personal/Del hogar independiente de la categoría; ingresos propios y aportes familiares; totales mensuales por clasificación; histórico mensual; detalle de mes; desglose por categoría; resumen mensual integrado con flujos informativos; gasto real del hogar por categorías aprobadas (Alimentación, Servicios, Salud y Otros); y comparación informativa entre aportes familiares y gasto real del hogar.
+- Las capacidades confirmadas actualmente son registro, edición, eliminación y consulta mensual de gastos e ingresos; clasificación Personal/Del hogar independiente de la categoría; ingresos propios y aportes familiares; totales mensuales por clasificación; histórico mensual; detalle de mes; desglose por categoría; resumen mensual integrado con flujos informativos; gasto real del hogar por categorías aprobadas (Alimentación, Servicios, Salud y Otros); y comparación informativa entre aportes familiares y gasto real del hogar; el módulo de ahorro con movimientos manuales de aporte/retiro y incorporación única del resultado familiar mensual; y el módulo de préstamos con préstamos realizados/recibidos, pagos parciales, listado, detalle y saldos acumulados en el resumen.
 - Los gastos nuevos requieren clasificación. Los registros históricos se mantienen sin clasificar hasta que la persona los clasifique; no se les asigna una clasificación durante la migración. La descripción existente sirve como observación, sin duplicar campos.
 - Los gastos del hogar se contabilizan aunque los haya pagado otra persona, sin modelar pagador ni dinero administrado por terceros. Una compra se cuenta una sola vez.
 - Los flujos mensuales y la comparación entre aportes y gasto del hogar son informativos: no crean movimientos, no trasladan sobrantes entre meses y no representan ahorro ni dinero disponible automático.
 - El producto debe conservar operación offline y compatibilidad con bases SQLite existentes.
 - La propuesta visual de `design/Propuesta Verde Natural_ App de Gastos Hogar.png` fue confirmada por el usuario como referencia del resultado objetivo.
 - La gestión de categorías y categorías iniciales forma parte del alcance solicitado. Las reglas de edición o eliminación de categorías usadas deben proteger los gastos existentes.
-- La exportación genera un archivo CSV local compatible con Excel y abre el selector nativo para guardarlo o compartirlo; no genera un libro `.xlsx`. Incluye ingresos propios, aportes familiares y gastos con su categoría y clasificación, sin cálculos de ahorro o saldos.
+- La exportación genera un archivo CSV local compatible con Excel y abre el selector nativo para guardarlo o compartirlo; no genera un libro `.xlsx`. Incluye ingresos propios, aportes familiares y gastos con su categoría y clasificación, sin cálculos de ahorro o saldos, ni las operaciones de préstamos.
 
 ## Evidence on Hand
 

@@ -41,6 +41,8 @@ import {
   calculateMonthlyFlows,
   summarizeIncomes,
 } from '@features/incomes/utils';
+import { useLoansSummary } from '@features/loans/hooks';
+import { useSavings } from '@features/savings/hooks';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Summary'>,
@@ -62,9 +64,25 @@ export function SummaryScreen({ navigation }: Props) {
     loading: incomesLoading,
     loadIncomes,
   } = useIncomesList(month);
+  const {
+    balance: savingsBalance,
+    error: savingsError,
+    loading: savingsLoading,
+    movements: savingsMovements,
+    refresh: refreshSavings,
+  } = useSavings();
+  const {
+    error: loansError,
+    loading: loansLoading,
+    operations,
+    outstanding,
+    refresh: refreshLoans,
+  } = useLoansSummary(month);
 
-  const loading = expensesLoading || incomesLoading;
-  const loadError = expenseError ?? incomeError;
+  const loading =
+    expensesLoading || incomesLoading || savingsLoading || loansLoading;
+  const loadError =
+    expenseError ?? incomeError ?? savingsError ?? loansError;
 
   const breakdown = summarizeByCategory(expenses);
   const classificationTotals = summarizeByClassification(expenses);
@@ -76,13 +94,30 @@ export function SummaryScreen({ navigation }: Props) {
     incomeSummary.familyContribution,
     householdSpending.total,
   );
-  const hasMovements = expenses.length > 0 || monthlyIncomes.length > 0;
+  const hasSpecialSummary =
+    savingsMovements.length > 0 ||
+    savingsBalance !== 0 ||
+    outstanding.owedToUser > 0 ||
+    outstanding.owedByUser > 0 ||
+    operations.lent > 0 ||
+    operations.borrowed > 0 ||
+    operations.recovered > 0 ||
+    operations.repaid > 0;
+  const hasMovements =
+    expenses.length > 0 || monthlyIncomes.length > 0 || hasSpecialSummary;
 
   useFocusEffect(
     useCallback(() => {
       void loadMonthExpenses();
       void loadIncomes();
-    }, [loadMonthExpenses, loadIncomes]),
+      void refreshSavings();
+      void refreshLoans();
+    }, [
+      loadMonthExpenses,
+      loadIncomes,
+      refreshSavings,
+      refreshLoans,
+    ]),
   );
 
   const goToMonth = (offset: number) => {
@@ -92,6 +127,8 @@ export function SummaryScreen({ navigation }: Props) {
   const retry = () => {
     void loadMonthExpenses();
     void loadIncomes();
+    void refreshSavings();
+    void refreshLoans();
   };
 
   return (
@@ -260,6 +297,62 @@ export function SummaryScreen({ navigation }: Props) {
               </Text>
             </View>
 
+            <Card mode="outlined" style={styles.specialCard}>
+              <Card.Content style={styles.specialContent}>
+                <Text variant="titleMedium">Saldos acumulados</Text>
+                <SummaryLine label="Ahorro" value={savingsBalance} />
+                <SummaryLine label="Me deben" value={outstanding.owedToUser} />
+                <SummaryLine label="Debo" value={outstanding.owedByUser} />
+                <Button
+                  icon="piggy-bank-outline"
+                  mode="outlined"
+                  contentStyle={styles.actionTarget}
+                  accessibilityHint="Abre el módulo de ahorro"
+                  onPress={() =>
+                    navigation.navigate('Savings', {
+                      month,
+                      familyResult: flows.familyResult,
+                    })
+                  }
+                >
+                  Ver ahorro
+                </Button>
+              </Card.Content>
+            </Card>
+
+            <Card mode="outlined" style={styles.specialCard}>
+              <Card.Content style={styles.specialContent}>
+                <Text variant="titleMedium">
+                  Operaciones especiales del mes
+                </Text>
+                <CountLine
+                  label="Préstamos realizados"
+                  value={operations.lent}
+                />
+                <CountLine
+                  label="Préstamos recibidos"
+                  value={operations.borrowed}
+                />
+                <CountLine
+                  label="Recuperaciones"
+                  value={operations.recovered}
+                />
+                <CountLine
+                  label="Devoluciones"
+                  value={operations.repaid}
+                />
+                <Button
+                  icon="hand-coin-outline"
+                  mode="outlined"
+                  contentStyle={styles.actionTarget}
+                  accessibilityHint="Abre la lista de préstamos"
+                  onPress={() => navigation.navigate('Loans')}
+                >
+                  Ver préstamos
+                </Button>
+              </Card.Content>
+            </Card>
+
             <HouseholdRealSpendingCard summary={householdSpending} />
             <FamilyContributionComparisonCard comparison={familyComparison} />
 
@@ -305,6 +398,15 @@ function SummaryLine({ label, value }: { label: string; value: number }) {
     <View style={styles.summaryLine}>
       <Text variant="bodyMedium">{label}</Text>
       <Text variant="bodyMedium">{formatCurrency(value)}</Text>
+    </View>
+  );
+}
+
+function CountLine({ label, value }: { label: string; value: number }) {
+  return (
+    <View style={styles.summaryLine}>
+      <Text variant="bodyMedium">{label}</Text>
+      <Text variant="bodyMedium">{value}</Text>
     </View>
   );
 }
@@ -414,5 +516,11 @@ const styles = StyleSheet.create({
   },
   flowContent: {
     gap: 6,
+  },
+  specialCard: {
+    borderRadius: 16,
+  },
+  specialContent: {
+    gap: 8,
   },
 });

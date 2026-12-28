@@ -17,6 +17,7 @@ import {
   Menu,
   Portal,
   RadioButton,
+  SegmentedButtons,
   Text,
   TextInput,
   useTheme,
@@ -25,6 +26,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
 import { StateCard } from '@features/expenses/components';
+import { formatCurrency } from '@features/expenses/utils';
 import { useIncomeForm } from '@features/incomes/hooks';
 import type { IncomeCategory } from '@features/incomes/types';
 
@@ -79,6 +81,7 @@ export function IncomeFormScreen({ navigation, route }: Props) {
     isEditing,
     loadError,
     loading,
+    loanOptions,
     remove,
     save,
     saving,
@@ -86,15 +89,23 @@ export function IncomeFormScreen({ navigation, route }: Props) {
     values,
   } = useIncomeForm(incomeId);
   const [categoryMenuVisible, setCategoryMenuVisible] = useState(false);
+  const [loanMenuVisible, setLoanMenuVisible] = useState(false);
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const theme = useTheme();
+  const isSpecialMode =
+    !isEditing && values.tipoDeRegistro !== 'normal';
+  const screenTitle = isEditing
+    ? 'Editar ingreso'
+    : values.tipoDeRegistro === 'borrowed'
+      ? 'Nuevo préstamo recibido'
+      : values.tipoDeRegistro === 'recovery'
+        ? 'Nueva recuperación'
+        : 'Nuevo ingreso';
 
   useEffect(() => {
-    navigation.setOptions({
-      title: isEditing ? 'Editar ingreso' : 'Nuevo ingreso',
-    });
-  }, [isEditing, navigation]);
+    navigation.setOptions({ title: screenTitle });
+  }, [navigation, screenTitle]);
 
   const inlineMessage = error ?? loadError;
 
@@ -175,6 +186,9 @@ export function IncomeFormScreen({ navigation, route }: Props) {
   const selectedCategoryOption = INCOME_CATEGORY_OPTIONS.find(
     (option) => option.value === values.category,
   );
+  const selectedLoan = loanOptions.find(
+    (loan) => String(loan.id) === values.loanId,
+  );
 
   return (
     <SafeAreaView
@@ -186,13 +200,36 @@ export function IncomeFormScreen({ navigation, route }: Props) {
       >
         <Card mode="outlined" style={styles.card}>
           <Card.Content style={styles.content}>
+            {!isEditing ? (
+              <View style={styles.fieldGroup}>
+                <Text variant="titleSmall">Tipo de registro</Text>
+                <SegmentedButtons
+                  value={values.tipoDeRegistro}
+                  onValueChange={(value) => {
+                    if (
+                      value === 'normal' ||
+                      value === 'recovery' ||
+                      value === 'borrowed'
+                    ) {
+                      setField('tipoDeRegistro', value);
+                    }
+                  }}
+                  buttons={[
+                    { value: 'normal', label: 'Normal' },
+                    { value: 'recovery', label: 'Recuperación' },
+                    { value: 'borrowed', label: 'Préstamo' },
+                  ]}
+                />
+              </View>
+            ) : null}
+
             <TouchableOpacity
               testID="input-fecha"
               style={styles.dateField}
               onPress={showDatePicker}
               activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel={`Fecha del ingreso: ${values.date}. Toca para cambiarla.`}
+              accessibilityLabel={`Fecha del movimiento: ${values.date}. Toca para cambiarla.`}
             >
               <TextInput
                 label="Fecha"
@@ -226,9 +263,82 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               {fieldErrors.date}
             </HelperText>
 
+            {values.tipoDeRegistro === 'borrowed' ? (
+              <View>
+                <TextInput
+                  testID="input-persona"
+                  label="Persona o entidad *"
+                  mode="outlined"
+                  value={values.persona}
+                  onChangeText={(text) => setField('persona', text)}
+                  error={Boolean(fieldErrors.persona)}
+                  style={styles.textInput}
+                />
+                <HelperText
+                  type="error"
+                  visible={Boolean(fieldErrors.persona)}
+                  style={styles.helperText}
+                >
+                  {fieldErrors.persona}
+                </HelperText>
+              </View>
+            ) : null}
+
+            {values.tipoDeRegistro === 'recovery' ? (
+              <View style={styles.fieldGroup}>
+                <Text variant="titleSmall">Préstamo a recuperar *</Text>
+                <Menu
+                  visible={loanMenuVisible}
+                  onDismiss={() => setLoanMenuVisible(false)}
+                  anchor={
+                    <Button
+                      testID="input-prestamo-recuperacion"
+                      mode="outlined"
+                      icon="hand-coin-outline"
+                      onPress={() => setLoanMenuVisible(true)}
+                      disabled={loanOptions.length === 0}
+                      contentStyle={styles.touchTarget}
+                    >
+                      {selectedLoan
+                        ? `${selectedLoan.person} · ${formatCurrency(selectedLoan.balance)}`
+                        : 'Seleccionar préstamo'}
+                    </Button>
+                  }
+                >
+                  {loanOptions.map((loan) => (
+                    <Menu.Item
+                      key={loan.id}
+                      title={`${loan.person} · Saldo ${formatCurrency(loan.balance)}`}
+                      onPress={() => {
+                        setField('loanId', String(loan.id));
+                        setLoanMenuVisible(false);
+                      }}
+                    />
+                  ))}
+                </Menu>
+                {loanOptions.length === 0 ? (
+                  <Text
+                    variant="bodySmall"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    No tienes préstamos activos por recuperar.
+                  </Text>
+                ) : null}
+                <HelperText
+                  type="error"
+                  visible={Boolean(fieldErrors.loanId)}
+                  style={styles.helperText}
+                >
+                  {fieldErrors.loanId}
+                </HelperText>
+              </View>
+            ) : null}
+
             <TextInput
               testID="input-descripcion"
-              label="Descripción"
+              label={
+                isSpecialMode ? 'Descripción (opcional)' : 'Descripción'
+              }
               mode="outlined"
               value={values.description}
               onChangeText={(text) => setField('description', text)}
@@ -340,14 +450,16 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               </HelperText>
             </View>
 
-            <TextInput
-              testID="input-observacion"
-              label="Observación (opcional)"
-              mode="outlined"
-              value={values.observation}
-              onChangeText={(text) => setField('observation', text)}
-              style={styles.textInput}
-            />
+            {values.tipoDeRegistro !== 'borrowed' ? (
+              <TextInput
+                testID="input-observacion"
+                label="Observación (opcional)"
+                mode="outlined"
+                value={values.observation}
+                onChangeText={(text) => setField('observation', text)}
+                style={styles.textInput}
+              />
+            ) : null}
             {inlineMessage ? (
               <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
                 {inlineMessage}
@@ -362,7 +474,13 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                 disabled={saving || deleting}
                 onPress={handleSave}
               >
-                {isEditing ? 'Actualizar ingreso' : 'Guardar ingreso'}
+                {isEditing
+                  ? 'Actualizar ingreso'
+                  : values.tipoDeRegistro === 'recovery'
+                    ? 'Registrar recuperación'
+                    : values.tipoDeRegistro === 'borrowed'
+                      ? 'Guardar préstamo recibido'
+                      : 'Guardar ingreso'}
               </Button>
 
               {isEditing ? (

@@ -17,6 +17,7 @@ import {
   Menu,
   Portal,
   RadioButton,
+  SegmentedButtons,
   Text,
   TextInput,
   useTheme,
@@ -26,6 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
 import { StateCard } from '@features/expenses/components';
 import { useExpenseForm } from '@features/expenses/hooks';
+import { formatCurrency } from '@features/expenses/utils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ExpenseForm'>;
 
@@ -63,6 +65,7 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
     isEditing,
     loadError,
     loading,
+    loanOptions,
     remove,
     save,
     saving,
@@ -70,18 +73,29 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
     values,
   } = useExpenseForm(expenseId);
   const [categoryMenuVisible, setCategoryMenuVisible] = useState(false);
+  const [loanMenuVisible, setLoanMenuVisible] = useState(false);
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const theme = useTheme();
+  const isSpecialMode =
+    !isEditing && values.registro !== 'normal';
+  const screenTitle = isEditing
+    ? 'Editar gasto'
+    : values.registro === 'loanMade'
+      ? 'Nuevo préstamo realizado'
+      : values.registro === 'loanRepayment'
+        ? 'Nueva devolución'
+        : 'Nuevo gasto';
 
   useEffect(() => {
-    navigation.setOptions({
-      title: isEditing ? 'Editar gasto' : 'Nuevo gasto',
-    });
-  }, [isEditing, navigation]);
+    navigation.setOptions({ title: screenTitle });
+  }, [navigation, screenTitle]);
 
   const selectedCategory = categories.find(
     (category) => String(category.id) === values.categoryId,
+  );
+  const selectedLoan = loanOptions.find(
+    (loan) => String(loan.id) === values.loanId,
   );
   const inlineMessage = error ?? loadError;
 
@@ -169,13 +183,36 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
       >
         <Card mode="outlined" style={styles.card}>
           <Card.Content style={styles.content}>
+            {!isEditing ? (
+              <View style={styles.classificationGroup}>
+                <Text variant="titleSmall">Tipo de registro</Text>
+                <SegmentedButtons
+                  value={values.registro}
+                  onValueChange={(value) => {
+                    if (
+                      value === 'normal' ||
+                      value === 'loanMade' ||
+                      value === 'loanRepayment'
+                    ) {
+                      setField('registro', value);
+                    }
+                  }}
+                  buttons={[
+                    { value: 'normal', label: 'Normal' },
+                    { value: 'loanMade', label: 'Préstamo' },
+                    { value: 'loanRepayment', label: 'Devolución' },
+                  ]}
+                />
+              </View>
+            ) : null}
+
             <TouchableOpacity
               testID="input-fecha"
               style={styles.dateField}
               onPress={showDatePicker}
               activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel={`Fecha del gasto: ${values.date}. Toca para cambiarla.`}
+              accessibilityLabel={`Fecha del movimiento: ${values.date}. Toca para cambiarla.`}
             >
               <TextInput
                 label="Fecha"
@@ -205,9 +242,80 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               {fieldErrors.date}
             </HelperText>
 
+            {values.registro === 'loanMade' ? (
+              <View>
+                <TextInput
+                  testID="input-persona"
+                  label="Persona o entidad *"
+                  mode="outlined"
+                  value={values.persona}
+                  onChangeText={(text) => setField('persona', text)}
+                  error={Boolean(fieldErrors.persona)}
+                  style={styles.textInput}
+                />
+                <HelperText
+                  type="error"
+                  visible={Boolean(fieldErrors.persona)}
+                  style={styles.helperText}
+                >
+                  {fieldErrors.persona}
+                </HelperText>
+              </View>
+            ) : null}
+
+            {values.registro === 'loanRepayment' ? (
+              <View style={styles.classificationGroup}>
+                <Text variant="titleSmall">Préstamo a devolver *</Text>
+                <Menu
+                  visible={loanMenuVisible}
+                  onDismiss={() => setLoanMenuVisible(false)}
+                  anchor={
+                    <Button
+                      testID="input-prestamo-devolucion"
+                      mode="outlined"
+                      icon="cash-refund"
+                      onPress={() => setLoanMenuVisible(true)}
+                      disabled={loanOptions.length === 0}
+                      contentStyle={styles.touchTarget}
+                    >
+                      {selectedLoan
+                        ? `${selectedLoan.person} · ${formatCurrency(selectedLoan.balance)}`
+                        : 'Seleccionar préstamo'}
+                    </Button>
+                  }
+                >
+                  {loanOptions.map((loan) => (
+                    <Menu.Item
+                      key={loan.id}
+                      title={`${loan.person} · Saldo ${formatCurrency(loan.balance)}`}
+                      onPress={() => {
+                        setField('loanId', String(loan.id));
+                        setLoanMenuVisible(false);
+                      }}
+                    />
+                  ))}
+                </Menu>
+                {loanOptions.length === 0 ? (
+                  <Text
+                    variant="bodySmall"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    No tienes préstamos recibidos activos para devolver.
+                  </Text>
+                ) : null}
+                <HelperText
+                  type="error"
+                  visible={Boolean(fieldErrors.loanId)}
+                  style={styles.helperText}
+                >
+                  {fieldErrors.loanId}
+                </HelperText>
+              </View>
+            ) : null}
+
             <TextInput
               testID="input-descripcion"
-              label="Descripción"
+              label={isSpecialMode ? 'Descripción (opcional)' : 'Descripción'}
               mode="outlined"
               value={values.description}
               onChangeText={(text) => setField('description', text)}
@@ -355,7 +463,13 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                 disabled={saving || deleting}
                 onPress={handleSave}
               >
-                {isEditing ? 'Actualizar gasto' : 'Guardar gasto'}
+                {isEditing
+                  ? 'Actualizar gasto'
+                  : values.registro === 'loanMade'
+                    ? 'Guardar préstamo'
+                    : values.registro === 'loanRepayment'
+                      ? 'Registrar devolución'
+                      : 'Guardar gasto'}
               </Button>
 
               {isEditing ? (

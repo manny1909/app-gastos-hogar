@@ -11,11 +11,13 @@ Aplicación Android offline para registrar, editar y consultar los gastos del ho
 - Valor en pesos colombianos enteros (sin decimales en la entrada).
 - Inicio con selección de mes, total, totales por clasificación (personal, del hogar y sin clasificar), desglose por categoría y gastos registrados.
 - Histórico de gastos agrupado por fecha, con búsqueda por descripción, categoría, clasificación, fecha o valor.
-- Resumen mensual integrado: ingresos propios, aportes familiares, gastos totales, totales por clasificación y categoría, dos flujos informativos del mes y comparación informativa entre aportes familiares y gasto real del hogar.
+- Resumen mensual integrado: ingresos propios, aportes familiares, gastos totales, totales por clasificación y categoría, dos flujos informativos del mes y comparación informativa entre aportes familiares y gasto real del hogar. Incluye los saldos acumulados (ahorro, montos que te deben y montos que debes) y las operaciones especiales del mes de préstamos.
 - El resumen distingue visualmente sus dos flujos y explica cuando un resultado es negativo. Los controles principales de registro y resumen incluyen etiquetas o ayudas accesibles y áreas táctiles ampliadas; queda pendiente validar lectura y navegación con TalkBack en Android.
 - Gasto real del hogar por categorías aprobadas para comparación: Alimentación, Servicios, Salud y Otros. Solo suma gastos clasificados como Del hogar y cada compra se cuenta una vez, aunque la haya pagado otra persona.
 - Gestión de categorías con seis categorías iniciales en una instalación nueva.
 - Exportación local CSV compatible con Excel de ingresos y gastos, incluyendo categoría, clasificación personal/del hogar y origen del ingreso, mediante el menú nativo para compartir/guardar.
+- Ahorro local: movimientos explícitos de aporte/retiro, saldo derivado, correcciones compensatorias y registro del resultado familiar mensual positivo, parcial o total, como captura histórica única por mes. La pantalla se abre desde el resumen, sin añadir una pestaña principal.
+- Préstamos realizados y recibidos: cada préstamo crea un único gasto o ingreso vinculado en una sola operación atómica; admite pagos parciales, rechaza excesos, deriva el saldo de los pagos y finaliza al llegar a cero. Se consultan en el listado de préstamos (préstamos que te deben y los que debes) y en el detalle, con pagos de recuperación/devolución, registro de nuevos pagos y eliminación controlada. Las correcciones usan flujos explícitos que conservan la integridad de saldos.
 - Tema seleccionable (claro, oscuro o el del dispositivo), guardado localmente.
 - Persistencia local con Expo SQLite, sin servicios externos.
 
@@ -23,8 +25,8 @@ Aplicación Android offline para registrar, editar y consultar los gastos del ho
 
 - La exportación genera CSV, no un libro `.xlsx`; el archivo se puede abrir con Excel.
 - En una base existente con categorías, la migración conserva esas categorías y no agrega las seis iniciales.
-- La exportación CSV conserva las cinco columnas originales de gastos y agrega el tipo de movimiento y origen; incluye ingresos propios, aportes familiares y gastos clasificados (o sin clasificar). No exporta cálculos de ahorro ni saldos.
-- Ahorro automático, saldo bancario, deuda, préstamos, presupuestos, ingresos esperados y reparto porcentual entre personas: no implementados.
+- La exportación CSV conserva las cinco columnas originales de gastos y agrega el tipo de movimiento y origen; incluye ingresos propios, aportes familiares y gastos clasificados (o sin clasificar). No exporta cálculos de ahorro ni saldos, ni las operaciones de préstamos.
+- Ahorro automático, saldo bancario, intereses/cuotas de préstamos, presupuestos, ingresos esperados y reparto porcentual entre personas: no implementados. El CSV no exporta ahorro ni préstamos; solo incluye ingresos y gastos.
 - Los flujos mensuales y la comparación entre aportes y gasto del hogar son indicadores informativos: no crean movimientos ni equivalen a dinero ahorrado o disponible.
 
 ## Requisitos
@@ -68,7 +70,7 @@ npm test
 - `test` ejecuta `jest` con el preset `jest-expo`.
 - No hay configuración de lint en el proyecto.
 
-Las pruebas cubren lógica pura de fechas, importes, clasificación, exportación CSV, desglose por categoría, formulario de ingresos, totales de ingresos, flujos mensuales, gasto real del hogar y comparación con aportes familiares. No se ejecutan pruebas de repositorio contra `expo-sqlite` nativo porque no corre en Node; la compatibilidad de migraciones se comprueba con una base SQLite de prueba y el flujo visual de Android requiere emulador o dispositivo.
+Las pruebas cubren lógica pura de fechas, importes, clasificación, exportación CSV, desglose por categoría, formulario de ingresos, totales de ingresos, flujos mensuales, gasto real del hogar, comparación con aportes familiares, movimientos de ahorro y reglas de préstamos. No se ejecutan pruebas de repositorio contra `expo-sqlite` nativo porque no corre en Node; la compatibilidad de migraciones se comprueba con una base SQLite de prueba y el flujo visual de Android requiere emulador o dispositivo.
 
 La app usa Expo SDK 56. Se generó correctamente el bundle con `npx expo export --platform android`; las mejoras de esta oleada no se verificaron visualmente en dispositivo o emulador y no se generó un APK.
 
@@ -80,6 +82,10 @@ Antes de una compilación APK, `npx expo-doctor` debe revisarse: actualmente det
 - La columna `amount` se conserva como `REAL` por compatibilidad. La entrada nueva exige pesos enteros; si existieran valores fraccionarios previos, la visualización no los redondea a cero.
 - La migración SQLite versión 3 agrega `expenses.classification` como columna nullable. Los gastos existentes quedan sin clasificar; no se asigna una clasificación automáticamente.
 - La migración SQLite versión 4 crea la tabla `incomes` (`date`, `description`, `amount`, `category`, `origin`, `observation`, `created_at`, `updated_at`) sin modificar gastos ni categorías existentes.
+- La migración SQLite versión 5 crea `savings_movements`, vacía en bases existentes; el saldo parte de cero y se deriva de movimientos con efecto firmado. Los movimientos no actualizan ingresos ni gastos.
+- La migración SQLite versión 6 agrega captura de mes, resultado fuente y fórmula para incorporaciones mensuales; una restricción única impide más de una incorporación del mismo mes.
+- La migración SQLite versión 7 crea `loans` y `loan_payments` para vínculos estructurados con gastos e ingresos. Las claves foráneas impiden borrar movimientos enlazados; los repositorios rechazan además su edición o eliminación directa para no desincronizar saldos. Los registros históricos no se convierten automáticamente en préstamos.
+- La migración SQLite versión 8 agrega una clave de operación única para cada pago de préstamo y la versión 9 agrega la misma protección al alta de préstamos, para evitar duplicaciones al reintentar.
 - Los gastos nuevos requieren la clasificación Personal o Del hogar. Al editar un gasto histórico sin clasificación, se conserva sin clasificar si la persona no elige una opción.
 - Los ingresos usan montos positivos y fecha civil `AAAA-MM-DD`. Un movimiento pertenece al mes de su fecha.
 - En el resumen, los ingresos propios de origen propio se separan en base y adicionales (categoría Otros ingresos) para aplicar la fórmula DF-05 sin duplicar montos. Los aportes familiares son los ingresos de origen familiar.
@@ -93,6 +99,8 @@ src/
 ├── database/     SQLite, migraciones y repositorios
 ├── features/
 │   ├── expenses/ Pantallas, hooks, tipos, componentes y utilidades de gastos
-│   └── incomes/  Pantallas, hooks, tipos y utilidades de ingresos
+│   ├── incomes/  Pantallas, hooks, tipos y utilidades de ingresos
+│   ├── savings/  Saldo, movimientos e incorporación mensual de ahorro
+│   └── loans/    Modelos y reglas de préstamos
 └── shared/       Espacio para componentes y utilidades compartidas
 ```
