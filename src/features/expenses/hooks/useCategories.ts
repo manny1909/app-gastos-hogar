@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { CategoryRepository } from '@database/repositories';
+import type { CreateCategoryInput } from '@database/repositories';
 import type { Category } from '@features/expenses/types';
 
 export function useCategories() {
@@ -27,15 +28,15 @@ export function useCategories() {
   }, []);
 
   const saveCategory = useCallback(
-    async (id: number | null, name: string) => {
+    async (id: number | null, input: CreateCategoryInput) => {
       setSaving(true);
       setError(null);
 
       try {
         if (id === null) {
-          await CategoryRepository.create({ name });
+          await CategoryRepository.create(input);
         } else {
-          await CategoryRepository.update(id, { name });
+          await CategoryRepository.update(id, input);
         }
         await loadCategories();
         return true;

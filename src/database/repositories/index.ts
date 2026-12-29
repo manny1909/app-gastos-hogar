@@ -1,5 +1,8 @@
 export { CategoryRepository } from './CategoryRepository';
-export type { CreateCategoryInput } from './CategoryRepository';
+export type {
+  CreateCategoryInput,
+  UpdateCategoryInput,
+} from './CategoryRepository';
 export { ExpenseRepository } from './ExpenseRepository';
 export type {
   CreateExpenseInput,

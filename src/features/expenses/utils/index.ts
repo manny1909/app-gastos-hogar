@@ -15,6 +15,17 @@ export {
 export type { AmountValidation } from './money';
 export { summarizeByCategory, UNCATEGORIZED_NAME } from './category';
 export type { CategorizedExpense, CategoryBreakdown } from './category';
+export {
+  describeCategoryAttributes,
+  getCategoryBehaviorLabel,
+  getCategoryClassificationLabel,
+  getCategoryIncomeOriginLabel,
+  getCategoryNatureLabel,
+} from './categoryLabels';
+export {
+  deriveExpenseClassification,
+  deriveExpenseComparisonGroup,
+} from './categoryRules';
 export { expensesAndIncomesToCsv, expensesToCsv } from './export';
 export {
   getExpenseClassificationLabel,

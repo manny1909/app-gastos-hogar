@@ -1,12 +1,22 @@
 import { describe, expect, it } from '@jest/globals';
 
+import type { Category } from '@features/expenses/types';
 import { parseIncomeForm, type IncomeFormValues } from '@features/incomes/utils';
+
+const incomeCategory: Category = {
+  id: 1,
+  name: 'Salario',
+  nature: 'income',
+  incomeOrigin: 'own',
+  behavior: 'base',
+  isSystem: true,
+  active: true,
+};
 
 function values(overrides: Partial<IncomeFormValues> = {}): IncomeFormValues {
   return {
     amount: '150000',
-    category: 'salary',
-    origin: 'own',
+    categoryId: '1',
     date: '2026-12-15',
     description: 'Salario mensual',
     observation: '  ',
@@ -24,8 +34,7 @@ describe('income form parsing', () => {
     expect(result.errors).toEqual({});
     expect(result.payload).toEqual({
       amount: 150000,
-      category: 'salary',
-      origin: 'own',
+      categoryId: 1,
       date: '2026-12-15',
       description: 'Salario mensual',
       observation: undefined,
@@ -59,21 +68,64 @@ describe('income form parsing', () => {
     expect(result.payload?.amount).toBe(150000.5);
   });
 
-  it('rechaza una categoría u origen no permitidos', () => {
-    const result = parseIncomeForm(
-      values({
-        category: 'invalid' as IncomeFormValues['category'],
-        origin: 'invalid' as IncomeFormValues['origin'],
-      }),
+  it('rechaza una categoría ausente o inválida', () => {
+    const empty = parseIncomeForm(values({ categoryId: '' }), undefined, false);
+
+    expect(empty.payload).toBeNull();
+    expect(empty.errors.categoryId).toBe(
+      'Selecciona una categoría de ingreso.',
+    );
+
+    const invalid = parseIncomeForm(
+      values({ categoryId: 'abc' }),
       undefined,
       false,
     );
 
-    expect(result.payload).toBeNull();
-    expect(result.errors.category).toBe('Selecciona una categoría de ingreso.');
-    expect(result.errors.origin).toBe(
-      'Selecciona si el ingreso es propio o familiar.',
+    expect(invalid.payload).toBeNull();
+    expect(invalid.errors.categoryId).toBe(
+      'Selecciona una categoría de ingreso.',
     );
+  });
+
+  it('valida la categoría contra el catálogo de ingresos', () => {
+    const wrongNature = parseIncomeForm(values(), undefined, false, {
+      categories: [{ ...incomeCategory, nature: 'expense' }],
+    });
+
+    expect(wrongNature.payload).toBeNull();
+    expect(wrongNature.errors.categoryId).toBe(
+      'Selecciona una categoría de ingreso.',
+    );
+
+    const valid = parseIncomeForm(values(), undefined, false, {
+      categories: [incomeCategory],
+    });
+
+    expect(valid.errors).toEqual({});
+    expect(valid.payload).toMatchObject({ categoryId: 1 });
+
+    const inactiveOnCreate = parseIncomeForm(
+      values(),
+      undefined,
+      false,
+      { categories: [{ ...incomeCategory, active: false }] },
+    );
+
+    expect(inactiveOnCreate.payload).toBeNull();
+    expect(inactiveOnCreate.errors.categoryId).toBe(
+      'La categoría seleccionada no está disponible.',
+    );
+
+    const inactiveOnEdit = parseIncomeForm(
+      values(),
+      undefined,
+      true,
+      { categories: [{ ...incomeCategory, active: false }] },
+    );
+
+    expect(inactiveOnEdit.errors).toEqual({});
+    expect(inactiveOnEdit.payload).toMatchObject({ categoryId: 1 });
   });
 
   it('valida un préstamo recibido con persona y descripción opcional', () => {
@@ -92,8 +144,6 @@ describe('income form parsing', () => {
       tipoDeRegistro: 'borrowed',
       person: 'Ana',
       amount: 150000,
-      category: 'salary',
-      origin: 'own',
       date: '2026-12-15',
       description: undefined,
       observation: undefined,
@@ -124,8 +174,6 @@ describe('income form parsing', () => {
       tipoDeRegistro: 'recovery',
       loanId: 7,
       amount: 150000,
-      category: 'salary',
-      origin: 'own',
       date: '2026-12-15',
       description: undefined,
       observation: undefined,

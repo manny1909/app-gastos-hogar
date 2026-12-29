@@ -1,5 +1,9 @@
 import type { ExpenseWithCategory } from '@database/repositories/ExpenseRepository';
 import type { Income } from '@features/incomes/types';
+import {
+  getIncomeCategoryLabel,
+  getIncomeOriginExportLabel,
+} from '@features/incomes/utils/labels';
 import { getExpenseClassificationLabel } from './classification';
 
 const HEADERS = [
@@ -30,10 +34,12 @@ export function expensesAndIncomesToCsv(
       income.date,
       protectSpreadsheetText(income.description),
       String(income.amount),
-      getIncomeCategoryLabel(income.category),
+      protectSpreadsheetText(
+        getIncomeCategoryLabel(income.category, income.categoryName),
+      ),
       '',
       'Ingreso',
-      income.origin === 'own' ? 'Propio' : 'Aporte familiar',
+      getIncomeOriginExportLabel(income.origin),
     ]),
   ]);
 }
@@ -55,18 +61,6 @@ function formatCsv(headers: string[], dataRows: string[][]): string {
   return `\uFEFF${[headers, ...dataRows]
     .map((row) => row.map(escapeCsv).join(';'))
     .join('\r\n')}`;
-}
-
-function getIncomeCategoryLabel(category: Income['category']): string {
-  if (category === 'salary') {
-    return 'Salario';
-  }
-
-  if (category === 'family_contribution') {
-    return 'Aporte familiar';
-  }
-
-  return 'Otros ingresos';
 }
 
 function protectSpreadsheetText(value: string): string {

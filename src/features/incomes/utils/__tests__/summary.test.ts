@@ -91,10 +91,81 @@ describe('income summary', () => {
     expect(flows).toEqual({ ownResult: -150000, familyResult: -150000 });
   });
 
+  it('prioriza el comportamiento guardado en cada movimiento sobre la categoría antigua', () => {
+    const summary = summarizeIncomes([
+      makeIncome({
+        id: 1,
+        amount: 100000,
+        category: 'salary',
+        origin: 'own',
+        behavior: 'additional',
+      }),
+      makeIncome({
+        id: 2,
+        amount: 200000,
+        category: 'other',
+        origin: 'own',
+        behavior: 'base',
+      }),
+      makeIncome({
+        id: 3,
+        amount: 300000,
+        category: 'other',
+        origin: 'family',
+        behavior: 'additional',
+      }),
+    ]);
+
+    expect(summary).toMatchObject({
+      total: 600000,
+      ownIncome: 300000,
+      ownBaseIncome: 200000,
+      additionalIncome: 100000,
+      familyContribution: 300000,
+    });
+  });
+
+  it('cuenta los movimientos de préstamo una sola vez en total y flujos', () => {
+    const summary = summarizeIncomes([
+      makeIncome({
+        amount: 1000000,
+        category: 'salary',
+        origin: 'own',
+        behavior: 'base',
+      }),
+      makeIncome({
+        amount: 500000,
+        category: 'other',
+        origin: 'own',
+        behavior: 'loan_recovery',
+      }),
+      makeIncome({
+        amount: 400000,
+        category: 'family_contribution',
+        origin: 'family',
+        behavior: 'family_contribution',
+      }),
+    ]);
+
+    expect(summary).toMatchObject({
+      total: 1900000,
+      ownIncome: 1500000,
+      additionalIncome: 500000,
+      familyContribution: 400000,
+    });
+
+    const flows = calculateMonthlyFlows(summary, 800000);
+    expect(flows).toEqual({ ownResult: 700000, familyResult: 1100000 });
+    expect(flows.familyResult).toBe(summary.total - 800000);
+  });
+
   it('usa etiquetas claras para categorías y orígenes', () => {
     expect(getIncomeCategoryLabel('salary')).toBe('Salario');
     expect(getIncomeCategoryLabel('family_contribution')).toBe('Aporte familiar');
     expect(getIncomeCategoryLabel('other')).toBe('Otros ingresos');
+    expect(getIncomeCategoryLabel('other', 'Otros aportes familiares')).toBe(
+      'Otros aportes familiares',
+    );
     expect(getIncomeOriginLabel('own')).toBe('Propio');
     expect(getIncomeOriginLabel('family')).toBe('Aportes familiares');
   });

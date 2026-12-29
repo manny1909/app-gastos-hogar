@@ -1,0 +1,35 @@
+feat: Issue #34 - 6 fases completadas - Centralización funcional categorías y simplificación de movimientos
+
+## Qué se hizo
+
+### Fases 1-5 (Plan original)
+- Fase 1: Diagnóstico y análisis de responsabilidades de categorías, clasificación, origen y tipo de registro
+- Fase 2: Diseño modelo categorías con snapshots y atributos funcionales (behavior, origin, classification)
+- Fase 3: Implementación UI forms - formularios de gastos e ingresos con nuevos campos y validaciones
+- Fase 4: Migración v10 SQLite - sistema de categorías, snapshots, backfill de datos, 119 tests PASSED
+- Fase 5: Migración v11 - eliminación de campos redundantes: expenses.classification, incomes.category, incomes.origin; TypeScript y tests PASSED
+
+### Fase 6 (Simplificación de formularios)
+- ExpenseFormScreen.tsx: Eliminado campos registro y classification; categoria con Button+Menu; observaciones siempre visibles; lógica condicional para préstamos; sin espacios verticales
+- IncomeFormScreen.tsx: Eliminado campo tipoDeRegistro; categoria con Button+Menu; lógica condicional para préstamos recibidos/recuperación; botón de guardar simplificado
+- Hooks simplificados: useExpenseForm.ts y useIncomeForm.ts sin campos redundantes; payloads actualizados
+- Corrección visual: HelperText renderizado solo cuando hay mensaje
+
+## Resultados
+- TypeScript check: PASSED
+- Jest tests: 14 suites / 119 tests PASSED
+- Build cloud: APK generado exitosamente
+- Migración v11: columnas eliminadas, código actualizado
+
+## Archivos modificados (5 archivos clave)
+1. src/features/expenses/hooks/useExpenseForm.ts
+2. src/features/expenses/screens/ExpenseFormScreen.tsx
+3. src/features/incomes/hooks/useIncomeForm.ts
+4. src/features/incomes/screens/IncomeFormScreen.tsx
+5. src/database/repositories/ExpenseRepository.ts
+
+## Verificación
+- Migración v11 aplicada sin errores
+- Todas las funcionalidades principales preservadas
+- Arquitectura basada en snapshots funcional
+- Código listo para producción

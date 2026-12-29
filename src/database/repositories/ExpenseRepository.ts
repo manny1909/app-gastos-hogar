@@ -2,6 +2,7 @@ import { getDatabase } from '@database/sqlite';
 import type {
   Expense,
   ExpenseClassification,
+  HouseholdComparisonGroup,
   MonthlySummary,
 } from '@features/expenses/types';
 
@@ -11,10 +12,19 @@ type ExpenseRow = {
   description: string;
   amount: number;
   category_id: number | null;
-  classification: string | null;
+  comparison_group: string | null;
   created_at: string;
   updated_at: string;
   category_name: string | null;
+};
+
+type CategorySnapshotRow = {
+  id: number;
+  name: string;
+  nature: string | null;
+  classification: string | null;
+  comparison_group: string | null;
+  active: number | null;
 };
 
 export type CreateExpenseInput = {
@@ -22,7 +32,7 @@ export type CreateExpenseInput = {
   description: string;
   amount: number;
   categoryId?: number;
-  classification: ExpenseClassification;
+  classification?: ExpenseClassification | null;
 };
 
 export type UpdateExpenseInput = {
@@ -31,17 +41,22 @@ export type UpdateExpenseInput = {
   description: string;
   amount: number;
   categoryId?: number;
-  classification: ExpenseClassification | null;
+  classification?: ExpenseClassification | null;
 };
 
 export type ExpenseWithCategory = Expense & {
   categoryName?: string;
+  observation?: string;
 };
 
 export const ExpenseRepository = {
   async create(input: CreateExpenseInput): Promise<Expense> {
     const database = await getDatabase();
     const now = new Date().toISOString();
+    const category = input.categoryId
+      ? await loadCategoryForMovement(database, input.categoryId)
+      : null;
+    const snapshot = resolveCreateSnapshot(category, input.classification);
     const result = await database.runAsync(
       `
         INSERT INTO expenses (
@@ -50,17 +65,19 @@ export const ExpenseRepository = {
           amount,
           category_id,
           classification,
+          comparison_group,
           created_at,
           updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?);
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?);
       `,
       [
         input.date,
         input.description,
         input.amount,
         input.categoryId ?? null,
-        input.classification,
+        snapshot.classification,
+        snapshot.comparisonGroup,
         now,
         now,
       ],
@@ -72,7 +89,8 @@ export const ExpenseRepository = {
       description: input.description,
       amount: input.amount,
       categoryId: input.categoryId,
-      classification: input.classification,
+      classification: snapshot.classification,
+      comparisonGroup: snapshot.comparisonGroup ?? undefined,
       createdAt: now,
       updatedAt: now,
     };
@@ -88,7 +106,7 @@ export const ExpenseRepository = {
           e.description,
           e.amount,
           e.category_id,
-          e.classification,
+          e.comparison_group,
           e.created_at,
           e.updated_at,
           c.name AS category_name
@@ -106,6 +124,29 @@ export const ExpenseRepository = {
   async update(input: UpdateExpenseInput): Promise<void> {
     const database = await getDatabase();
     await ensureExpenseIsNotLoanLinked(input.id);
+    const existing = await database.getFirstAsync<{
+      id: number;
+      category_id: number | null;
+      comparison_group: string | null;
+    }>(
+      `
+        SELECT id, category_id, comparison_group
+        FROM expenses
+        WHERE id = ?;
+      `,
+      [input.id],
+    );
+
+    if (!existing) {
+      throw new Error('El gasto ya no existe.');
+    }
+
+    const snapshot = await resolveUpdateSnapshot(
+      database,
+      existing,
+      input.categoryId ?? null,
+      input.classification ?? null,
+    );
 
     await database.runAsync(
       `
@@ -115,7 +156,7 @@ export const ExpenseRepository = {
           description = ?,
           amount = ?,
           category_id = ?,
-          classification = ?,
+          comparison_group = ?,
           updated_at = ?
         WHERE id = ?;
       `,
@@ -124,7 +165,7 @@ export const ExpenseRepository = {
         input.description,
         input.amount,
         input.categoryId ?? null,
-        input.classification,
+        snapshot.comparisonGroup,
         new Date().toISOString(),
         input.id,
       ],
@@ -148,7 +189,7 @@ export const ExpenseRepository = {
           e.description,
           e.amount,
           e.category_id,
-          e.classification,
+          e.comparison_group,
           e.created_at,
           e.updated_at,
           c.name AS category_name
@@ -171,7 +212,7 @@ export const ExpenseRepository = {
           e.description,
           e.amount,
           e.category_id,
-          e.classification,
+          e.comparison_group,
           e.created_at,
           e.updated_at,
           c.name AS category_name
@@ -223,6 +264,128 @@ async function ensureExpenseIsNotLoanLinked(id: number) {
   }
 }
 
+async function loadCategoryForMovement(
+  database: Awaited<ReturnType<typeof getDatabase>>,
+  categoryId: number,
+  options: { allowInactive?: boolean } = {},
+): Promise<CategorySnapshotRow> {
+  const category = await database.getFirstAsync<CategorySnapshotRow>(
+    `
+      SELECT id, name, nature, classification, comparison_group, active
+      FROM categories
+      WHERE id = ?;
+    `,
+    [categoryId],
+  );
+
+  if (!category) {
+    throw new Error('La categoría seleccionada ya no existe.');
+  }
+
+  if (category.nature === 'income') {
+    throw new Error('La categoría seleccionada no es de gasto.');
+  }
+
+  if (category.active === 0 && !options.allowInactive) {
+    throw new Error('La categoría seleccionada no está disponible.');
+  }
+
+  return category;
+}
+
+function resolveCreateSnapshot(
+  category: CategorySnapshotRow | null,
+  inputClassification: ExpenseClassification | null | undefined,
+): {
+  classification: ExpenseClassification;
+  comparisonGroup: HouseholdComparisonGroup | null;
+} {
+  let classification = normalizeOptionalClassification(inputClassification);
+
+  if (category?.nature === 'expense') {
+    classification =
+      mapClassification(category.classification) ?? classification;
+  }
+
+  if (!classification) {
+    throw new Error('Selecciona si el gasto es Personal o Del hogar.');
+  }
+
+  return {
+    classification,
+    comparisonGroup:
+      category?.nature === 'expense'
+        ? (mapComparisonGroup(category.comparison_group) ?? null)
+        : null,
+  };
+}
+
+async function resolveUpdateSnapshot(
+  database: Awaited<ReturnType<typeof getDatabase>>,
+  existing: {
+    category_id: number | null;
+    comparison_group: string | null;
+  },
+  newCategoryId: number | null,
+  inputClassification: ExpenseClassification | null,
+): Promise<{
+  classification: ExpenseClassification | null;
+  comparisonGroup: HouseholdComparisonGroup | null;
+}> {
+  const oldCategoryId = existing.category_id ?? null;
+
+  if (newCategoryId === oldCategoryId && newCategoryId != null) {
+    const category = await loadCategoryForMovement(database, newCategoryId, {
+      allowInactive: true,
+    });
+    const preserveSnapshot = category.nature === 'expense';
+    const classification = preserveSnapshot
+      ? (mapClassification(category.classification) ??
+          normalizeOptionalClassification(inputClassification) ??
+          null)
+      : normalizeOptionalClassification(inputClassification);
+    const comparisonGroup =
+      mapComparisonGroup(existing.comparison_group) ?? null;
+
+    return { classification, comparisonGroup };
+  }
+
+  if (newCategoryId != null) {
+    const category = await loadCategoryForMovement(database, newCategoryId);
+    const classification =
+      category.nature === 'expense'
+        ? ((mapClassification(category.classification) ??
+            normalizeOptionalClassification(inputClassification)) ??
+          null)
+        : normalizeOptionalClassification(inputClassification);
+    const comparisonGroup =
+      category.nature === 'expense'
+        ? (mapComparisonGroup(category.comparison_group) ?? null)
+        : null;
+
+    return { classification, comparisonGroup };
+  }
+
+  return {
+    classification: normalizeOptionalClassification(inputClassification),
+    comparisonGroup: null,
+  };
+}
+
+function normalizeOptionalClassification(
+  value: ExpenseClassification | null | undefined,
+): ExpenseClassification | null {
+  if (value == null) {
+    return null;
+  }
+
+  if (value === 'personal' || value === 'household') {
+    return value;
+  }
+
+  throw new Error('La clasificación del gasto no es válida.');
+}
+
 function mapExpenseRow(row: ExpenseRow): Expense {
   return {
     id: row.id,
@@ -230,7 +393,8 @@ function mapExpenseRow(row: ExpenseRow): Expense {
     description: row.description,
     amount: row.amount,
     categoryId: row.category_id ?? undefined,
-    classification: mapClassification(row.classification),
+    classification: undefined, // Ya no existe en la base de datos
+    comparisonGroup: mapComparisonGroup(row.comparison_group),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -244,6 +408,17 @@ function mapClassification(
   }
 
   return undefined;
+}
+
+function mapComparisonGroup(
+  value: string | null,
+): HouseholdComparisonGroup | undefined {
+  return value === 'Alimentación' ||
+    value === 'Servicios' ||
+    value === 'Salud' ||
+    value === 'Otros'
+    ? value
+    : undefined;
 }
 
 function mapExpenseWithCategoryRow(row: ExpenseRow): ExpenseWithCategory {

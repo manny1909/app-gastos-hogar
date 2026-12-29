@@ -1,0 +1,44 @@
+feat: Fase 6 - Simplificación de formularios (eliminación de campos redundantes)
+
+## Cambios en formularios
+
+### ExpenseFormScreen.tsx
+- Eliminado campo `registro` (tipo de registro)
+- Eliminado campo `classification` (clasificación personal/household)
+- Categoría ahora se muestra como Button con Menu desplegable
+- Agregado campo Observaciones (mostrado siempre)
+- Lógica condicional: Persona/entidad solo para préstamos realizados
+- Lógica condicional: Préstamo a devolver solo para devoluciones
+- HelperText renderizado solo cuando hay mensaje (sin espacios verticales)
+
+### IncomeFormScreen.tsx
+- Eliminado campo `tipoDeRegistro` (tipo de registro)
+- Categoría ahora se muestra como Button con Menu desplegable
+- Lógica condicional: Persona/entidad solo para préstamos recibidos
+- Lógica condicional: Préstamo a recuperar solo para recuperación
+- HelperText renderizado solo cuando hay mensaje (sin espacios verticales)
+- Botón de guardar simplificado
+
+## Hooks y Utilidades
+
+### useExpenseForm.ts
+- Simplificado tipo ExpenseFormValues (eliminado `registro` y `classification`)
+- Actualizada lógica de parseForm y save
+
+### useIncomeForm.ts
+- Simplificado tipo IncomeFormValues (eliminado `tipoDeRegistro`)
+- Actualizada lógica de loadData y save
+
+### ExpenseRepository.ts
+- Agregado campo observation al tipo ExpenseWithCategory
+
+## Estado
+- ✅ TypeScript check: PASSED
+- ✅ Jest tests: 14 suites / 119 tests PASSED
+
+## Files modified (5)
+1. src/features/expenses/hooks/useExpenseForm.ts
+2. src/features/expenses/screens/ExpenseFormScreen.tsx
+3. src/features/incomes/hooks/useIncomeForm.ts
+4. src/features/incomes/screens/IncomeFormScreen.tsx
+5. src/database/repositories/ExpenseRepository.ts

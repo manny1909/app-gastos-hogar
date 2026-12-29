@@ -126,6 +126,15 @@ Reglas:
 
 La lógica de negocio no debe depender directamente de la disponibilidad de servicios externos.
 
+### Esquema v10 y categorías centralizadas
+
+- La migración SQLite versión 10 agrega atributos a `categories` (naturaleza, clasificación, origen de ingreso, comportamiento, grupo de comparación, categoría de sistema y actividad). Las categorías de ingreso y las cuatro categorías especiales de préstamo se crean como categorías de sistema.
+- Los gastos y los ingresos guardan una instantánea de los atributos de su categoría usados en cálculos y exportación. Cambiar los atributos de una categoría solo afecta a los movimientos nuevos; los movimientos existentes conservan su instantánea. Los gastos históricos sin clasificar permanecen sin clasificar.
+- Las columnas antiguas (`expenses.classification`, `incomes.category`, `incomes.origin`) se conservan como instantánea y compatibilidad durante esta etapa.
+- El modelo estructurado de préstamos (`loans` y `loan_payments`) sigue siendo la fuente de verdad de saldos y vínculos. Las categorías especiales de préstamo se asignan automáticamente a los movimientos vinculados y no se ofrecen en los selectores normales.
+- `CategoryRepository` valida los atributos y protege las categorías de sistema, las especiales y las que tienen movimientos. `ExpenseRepository` e `IncomeRepository` derivan las instantáneas al crear o cambiar de categoría y rechazan la edición o eliminación directa de movimientos vinculados a préstamos. `LoanRepository` conserva la atomicidad de las operaciones y asigna la categoría especial correspondiente.
+- Las reglas puras de derivación y etiquetas viven en utilidades de las funcionalidades (`categoryRules`, `category`, `labels`, `household`, `summary`); las pantallas y hooks las consumen sin acceder directamente a SQLite.
+
 ## 6. Tipado y contratos
 
 El proyecto utiliza TypeScript en modo estricto.

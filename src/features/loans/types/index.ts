@@ -34,7 +34,6 @@ export type CreateLentLoanInput = {
   date: string;
   amount: number;
   description?: string;
-  categoryId?: number;
   classification: 'personal' | 'household';
   operationKey: string;
 };
@@ -45,8 +44,6 @@ export type CreateRecoveryInput = {
   amount: number;
   description?: string;
   observation?: string;
-  category: 'salary' | 'family_contribution' | 'other';
-  origin: 'own' | 'family';
   operationKey: string;
 };
 
@@ -55,8 +52,6 @@ export type CreateBorrowedLoanInput = {
   date: string;
   amount: number;
   description?: string;
-  category: 'salary' | 'family_contribution' | 'other';
-  origin: 'own' | 'family';
   operationKey: string;
 };
 
@@ -66,7 +61,6 @@ export type CreateRepaymentInput = {
   amount: number;
   description?: string;
   observation?: string;
-  categoryId?: number;
   classification: 'personal' | 'household';
   operationKey: string;
 };

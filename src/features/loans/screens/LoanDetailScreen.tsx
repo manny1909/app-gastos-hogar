@@ -201,8 +201,8 @@ export function LoanDetailScreen({ navigation, route }: Props) {
   const balanceLabel = isLent ? 'Te deben' : 'Debes';
   const paymentTitle = isLent ? 'Registrar recuperación' : 'Registrar devolución';
   const paymentHint = isLent
-    ? 'Dinero que te devuelven de este préstamo. Se registrará como ingreso de Otros ingresos (propio).'
-    : 'Dinero que devuelves de este préstamo. Se registrará como gasto.';
+    ? 'Dinero que te devuelven de este préstamo. Se registrará como Recuperación de préstamo.'
+    : 'Dinero que devuelves de este préstamo. Se registrará como Devolución de préstamo.';
   const paymentTypeLabel = isLent ? 'Recuperación' : 'Devolución';
   const inlineMessage = paymentError ?? error;
 

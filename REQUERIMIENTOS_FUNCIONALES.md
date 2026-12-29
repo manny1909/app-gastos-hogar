@@ -81,7 +81,7 @@ La disponibilidad exacta de las funcionalidades existentes debe contrastarse con
 | Flujo mensual        | Diferencia entre ingresos y gastos contabilizados bajo una misma regla.                                   |
 | Excedente familiar   | Diferencia entre aportes aplicables y gastos acordados del hogar; requiere reglas de cálculo específicas. |
 
-La categoría de un gasto y su clasificación personal o del hogar son conceptos diferentes. Por ejemplo, alimentación puede corresponder a cualquiera de las dos clasificaciones.
+La categoría del gasto define su clasificación personal o del hogar, configurada en la categoría; los históricos conservan su clasificación guardada como instantánea y los gastos antiguos sin clasificar permanecen así.
 
 ## 5. Requerimientos funcionales
 
@@ -119,13 +119,9 @@ La aplicación debe permitir consultar y administrar los ingresos registrados, r
 
 ### RF-03. Categorías de ingresos
 
-La aplicación debe permitir distinguir los conceptos de ingreso sin confundirlos con las categorías de gastos.
+La aplicación debe permitir distinguir los conceptos de ingreso.
 
-Categorías de referencia:
-
-- Salario.
-- Aporte familiar.
-- Otros ingresos.
+Las categorías de ingreso se gestionan en la misma tabla de categorías, con naturaleza de ingreso. El catálogo de categorías de ingreso es: Salario, Aporte familiar, Otros ingresos y Otros aportes familiares; cada categoría tiene su origen asociado.
 
 El catálogo definitivo debe respetar las decisiones funcionales aprobadas y la gestión de categorías disponible.
 
@@ -137,27 +133,26 @@ El catálogo definitivo debe respetar las decisiones funcionales aprobadas y la 
 
 ### RF-04. Origen de los ingresos
 
-La aplicación debe diferenciar ingresos propios y familiares, independientemente de la categoría del movimiento.
+La aplicación debe diferenciar ingresos propios y familiares. El origen del ingreso se deriva de la categoría de ingreso.
 
 No se requiere inicialmente identificar individualmente a cada familiar.
 
 **Criterios de aceptación**
 
-- Un ingreso puede identificarse como propio o familiar.
-- La información puede utilizarse en el resumen mensual.
+- El origen (propio o familiar) se deriva de la categoría de ingreso.
+- El origen se guarda como instantánea en el movimiento.
+- La información del origen puede utilizarse en el resumen mensual.
 - No es obligatorio crear un directorio de personas.
 
 ### RF-05. Clasificación de gastos
 
-La aplicación debe permitir identificar los gastos como personales o del hogar, manteniendo las categorías existentes.
-
-La clasificación no debe deducirse automáticamente de la categoría. Un gasto de alimentación puede ser personal o del hogar.
+La aplicación debe permitir identificar los gastos como personales o del hogar, manteniendo las categorías existentes. La categoría del gasto define la clasificación (Personal o Del hogar) y el formulario la muestra derivada.
 
 **Criterios de aceptación**
 
-- Dos gastos de la misma categoría pueden tener clasificaciones diferentes.
+- La categoría del gasto define la clasificación Personal o Del hogar; el formulario muestra la clasificación derivada.
 - Los totales personales y del hogar reflejan los movimientos correspondientes.
-- Los gastos registrados antes de incorporar esta funcionalidad permanecen disponibles y no se reclasifican silenciosamente.
+- Los gastos históricos sin clasificar permanecen sin clasificar y no se reclasifican automáticamente (DF-04).
 
 ### RF-06. Gasto real de alimentación y aseo
 
@@ -228,6 +223,8 @@ Los cambios necesarios en persistencia deben preservar la información almacenad
 - Los cambios de base de datos son compatibles con instalaciones que ya contienen información.
 - La conservación de datos se comprueba con una base representativa.
 
+Los atributos de la categoría (clasificación, origen, comportamiento económico, grupo de comparación) se guardan como instantánea en cada movimiento; los cambios posteriores en la categoría solo afectan los movimientos nuevos. Las categorías de sistema de préstamos son especiales y no reemplazan el modelo estructurado de préstamos.
+
 ## 6. Reglas de negocio
 
 | ID    | Regla                                                                                                                  | Estado              |
@@ -235,7 +232,7 @@ Los cambios necesarios en persistencia deben preservar la información almacenad
 | RN-01 | Los ingresos propios y los aportes familiares comparten una funcionalidad.                                             | Confirmada          |
 | RN-02 | Solo se registran ingresos efectivos, no esperados.                                                                    | Confirmada          |
 | RN-03 | Los movimientos se representan mediante montos positivos y el tipo de operación determina su naturaleza.               | Propuesta           |
-| RN-04 | La clasificación personal/hogar es independiente de la categoría del gasto.                                            | Confirmada          |
+| RN-04 | La clasificación personal/hogar del gasto se deriva de la categoría del gasto.                                         | Confirmada          |
 | RN-05 | Una misma compra se contabiliza una sola vez.                                                                          | Confirmada          |
 | RN-06 | La diferencia entre aporte y gasto no crea automáticamente otro movimiento.                                            | Propuesta funcional |
 | RN-07 | El dinero administrado por terceros no debe tratarse como disponible del usuario sin una regla de recepción aplicable. | Propuesta           |
@@ -299,7 +296,7 @@ La tabla conserva los identificadores de las definiciones funcionales. Las decis
 | DF-01 | Tratamiento de pagos directos realizados por familiares y dinero administrado por terceros. | Resuelta por aprobación del usuario (2026-12-27): los gastos del hogar se contabilizan aunque los haya pagado otra persona. No se modela pagador ni dinero administrado por terceros en esta fase. |
 | DF-02 | Categorías exactas de alimentación y aseo que participan en la comparación.                 | Resuelta por aprobación del usuario (2026-12-27): categorías iniciales de comparación: Alimentación, Servicios, Salud y Otros. |
 | DF-03 | Tratamiento de sobrantes y movimientos correspondientes a meses diferentes.                 | Resuelta por aprobación del usuario (2026-12-27): el dinero disponible es un indicador relacionado con el ahorro; no se considera automáticamente dinero ahorrado ni se traslada entre meses. |
-| DF-04 | Valor inicial y tratamiento de la clasificación personal/hogar para registros existentes.   | Resuelta por aprobación del usuario (2026-12-27): nuevos gastos requieren clasificación; los anteriores permanecen sin clasificar y la migración no los reclasifica. |
+| DF-04 | Valor inicial y tratamiento de la clasificación personal/hogar para registros existentes.   | Resuelta por aprobación del usuario (2026-12-27): los registros existentes permanecen sin clasificar y la migración no los reclasifica; la clasificación de los gastos nuevos se deriva de la categoría del gasto. |
 | DF-05 | Definición precisa de flujo mensual y dinero disponible.                                    | Resuelta por aprobación del usuario (2026-12-27): se muestran dos flujos informativos: (1) ingresos propios − gastos totales + ingresos adicionales; (2) resultado anterior + aportes familiares recibidos. Los ingresos propios se separan en base y adicionales (categoría Otros ingresos de origen propio) sin duplicar montos. |
 | DF-06 | Reglas para incorporar resultados mensuales al ahorro y administrar su saldo.               | Propuesta documentada en `PROPUESTA_AHORRO_FUTURO.md`; pendiente de aprobación. |
 

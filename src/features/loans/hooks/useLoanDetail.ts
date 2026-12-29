@@ -71,8 +71,6 @@ export function useLoanDetail(loanId: number | undefined) {
           date: input.date,
           amount: input.amount,
           description: input.description,
-          category: 'other',
-          origin: 'own',
           operationKey: input.operationKey,
         });
       } else {
@@ -82,7 +80,6 @@ export function useLoanDetail(loanId: number | undefined) {
           amount: input.amount,
           description: input.description,
           classification: input.classification,
-          categoryId: undefined,
           operationKey: input.operationKey,
         });
       }

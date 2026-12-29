@@ -173,7 +173,7 @@ export function IncomesScreen({ navigation }: Props) {
                     style={{ color: theme.colors.onSurfaceVariant }}
                   >
                     {item.date} · {getIncomeOriginLabel(item.origin)} ·{' '}
-                    {getIncomeCategoryLabel(item.category)}
+                    {getIncomeCategoryLabel(item.category, item.categoryName)}
                   </Text>
                   {item.observation ? (
                     <Text

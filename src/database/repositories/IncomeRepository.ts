@@ -1,24 +1,39 @@
 import { getDatabase } from '@database/sqlite';
-import type { Income, IncomeCategory, IncomeOrigin } from '@features/incomes/types';
+import type { CategoryBehavior } from '@features/expenses/types';
+import type {
+  Income,
+  IncomeCategory,
+  IncomeOrigin,
+} from '@features/incomes/types';
+import { deriveIncomeCategorySnapshot } from '@features/incomes/utils/category';
 
 type IncomeRow = {
   id: number;
   date: string;
   description: string;
   amount: number;
-  category: string;
-  origin: string;
+  category_id: number | null;
+  behavior: string | null;
   observation: string | null;
   created_at: string;
   updated_at: string;
+  category_name: string | null;
+};
+
+type IncomeCategoryRow = {
+  id: number;
+  name: string;
+  nature: string | null;
+  income_origin: string | null;
+  behavior: string | null;
+  active: number | null;
 };
 
 export type CreateIncomeInput = {
   date: string;
   description: string;
   amount: number;
-  category: IncomeCategory;
-  origin: IncomeOrigin;
+  categoryId: number;
   observation?: string;
 };
 
@@ -27,8 +42,7 @@ export type UpdateIncomeInput = {
   date: string;
   description: string;
   amount: number;
-  category: IncomeCategory;
-  origin: IncomeOrigin;
+  categoryId: number;
   observation?: string;
 };
 
@@ -40,9 +54,27 @@ export type MonthlyIncomeSummary = {
   count: number;
 };
 
+const INCOME_SELECT = `
+  SELECT
+    i.id,
+    i.date,
+    i.description,
+    i.amount,
+    i.category_id,
+    i.behavior,
+    i.observation,
+    i.created_at,
+    i.updated_at,
+    c.name AS category_name
+  FROM incomes i
+  LEFT JOIN categories c ON c.id = i.category_id
+`;
+
 export const IncomeRepository = {
   async create(input: CreateIncomeInput): Promise<Income> {
     const database = await getDatabase();
+    const category = await loadIncomeCategory(database, input.categoryId);
+    const snapshot = deriveIncomeSnapshot(category);
     const now = new Date().toISOString();
     const result = await database.runAsync(
       `
@@ -50,8 +82,8 @@ export const IncomeRepository = {
           date,
           description,
           amount,
-          category,
-          origin,
+          category_id,
+          behavior,
           observation,
           created_at,
           updated_at
@@ -62,8 +94,8 @@ export const IncomeRepository = {
         input.date,
         input.description,
         input.amount,
-        input.category,
-        input.origin,
+        category.id,
+        snapshot.behavior,
         input.observation ?? null,
         now,
         now,
@@ -75,8 +107,11 @@ export const IncomeRepository = {
       date: input.date,
       description: input.description,
       amount: input.amount,
-      category: input.category,
-      origin: input.origin,
+      category: snapshot.legacyCategory,
+      origin: snapshot.origin,
+      categoryId: category.id,
+      categoryName: category.name,
+      behavior: snapshot.behavior,
       observation: input.observation,
       createdAt: now,
       updatedAt: now,
@@ -87,19 +122,9 @@ export const IncomeRepository = {
     const database = await getDatabase();
     const rows = await database.getAllAsync<IncomeRow>(
       `
-        SELECT
-          id,
-          date,
-          description,
-          amount,
-          category,
-          origin,
-          observation,
-          created_at,
-          updated_at
-        FROM incomes
-        WHERE strftime('%Y-%m', date) = ?
-        ORDER BY date DESC, id DESC;
+        ${INCOME_SELECT}
+        WHERE strftime('%Y-%m', i.date) = ?
+        ORDER BY i.date DESC, i.id DESC;
       `,
       [month],
     );
@@ -110,6 +135,34 @@ export const IncomeRepository = {
   async update(input: UpdateIncomeInput): Promise<void> {
     const database = await getDatabase();
     await ensureIncomeIsNotLoanLinked(input.id);
+    const existing = await database.getFirstAsync<{
+      id: number;
+      category_id: number | null;
+      behavior: string | null;
+    }>(
+      `
+        SELECT id, category_id, behavior
+        FROM incomes
+        WHERE id = ?;
+      `,
+      [input.id],
+    );
+
+    if (!existing) {
+      throw new Error('El ingreso ya no existe.');
+    }
+
+    let snapshot: IncomeSnapshot;
+
+    if (existing.category_id === input.categoryId && existing.category_id != null) {
+      // Si el category_id no cambia, preservar el snapshot actual de la base de datos
+      const category = await loadIncomeCategory(database, existing.category_id);
+      snapshot = deriveIncomeSnapshot(category);
+    } else {
+      // Si el category_id cambia, crear un nuevo snapshot
+      const category = await loadIncomeCategory(database, input.categoryId);
+      snapshot = deriveIncomeSnapshot(category);
+    }
 
     await database.runAsync(
       `
@@ -118,8 +171,8 @@ export const IncomeRepository = {
           date = ?,
           description = ?,
           amount = ?,
-          category = ?,
-          origin = ?,
+          category_id = ?,
+          behavior = ?,
           observation = ?,
           updated_at = ?
         WHERE id = ?;
@@ -128,8 +181,8 @@ export const IncomeRepository = {
         input.date,
         input.description,
         input.amount,
-        input.category,
-        input.origin,
+        input.categoryId,
+        snapshot.behavior,
         input.observation ?? null,
         new Date().toISOString(),
         input.id,
@@ -148,18 +201,8 @@ export const IncomeRepository = {
     const database = await getDatabase();
     const rows = await database.getAllAsync<IncomeRow>(
       `
-        SELECT
-          id,
-          date,
-          description,
-          amount,
-          category,
-          origin,
-          observation,
-          created_at,
-          updated_at
-        FROM incomes
-        ORDER BY date DESC, id DESC;
+        ${INCOME_SELECT}
+        ORDER BY i.date DESC, i.id DESC;
       `,
     );
 
@@ -170,18 +213,8 @@ export const IncomeRepository = {
     const database = await getDatabase();
     const row = await database.getFirstAsync<IncomeRow>(
       `
-        SELECT
-          id,
-          date,
-          description,
-          amount,
-          category,
-          origin,
-          observation,
-          created_at,
-          updated_at
-        FROM incomes
-        WHERE id = ?;
+        ${INCOME_SELECT}
+        WHERE i.id = ?;
       `,
       [id],
     );
@@ -221,6 +254,69 @@ export const IncomeRepository = {
   },
 };
 
+type IncomeSnapshot = {
+  legacyCategory: IncomeCategory;
+  origin: IncomeOrigin;
+  behavior: CategoryBehavior;
+};
+
+async function loadIncomeCategory(
+  database: Awaited<ReturnType<typeof getDatabase>>,
+  categoryId: number,
+): Promise<IncomeCategoryRow> {
+  const category = await database.getFirstAsync<IncomeCategoryRow>(
+    `
+      SELECT id, name, nature, income_origin, behavior, active
+      FROM categories
+      WHERE id = ?;
+    `,
+    [categoryId],
+  );
+
+  if (!category) {
+    throw new Error('La categoría seleccionada ya no existe.');
+  }
+
+  if (category.nature !== 'income') {
+    throw new Error('La categoría seleccionada no es de ingreso.');
+  }
+
+  if (category.active === 0) {
+    throw new Error('La categoría seleccionada no está disponible.');
+  }
+
+  return category;
+}
+
+function deriveIncomeSnapshot(category: IncomeCategoryRow): IncomeSnapshot {
+  const snapshot = deriveIncomeCategorySnapshot({
+    nature: 'income',
+    incomeOrigin: mapIncomeOrigin(category.income_origin),
+    behavior: mapBehavior(category.behavior),
+  });
+
+  return {
+    legacyCategory: snapshot.legacyCategory,
+    origin: snapshot.origin,
+    behavior: snapshot.behavior,
+  };
+}
+
+function defaultBehaviorForLegacy(
+  category: IncomeCategory | undefined,
+  origin: IncomeOrigin | undefined,
+): CategoryBehavior {
+  if (origin === 'family') {
+    return 'family_contribution';
+  }
+
+  if (category === 'other') {
+    return 'additional';
+  }
+
+  return 'base';
+}
+
 async function ensureIncomeIsNotLoanLinked(id: number) {
   const database = await getDatabase();
   const linked = await database.getFirstAsync<{ id: number }>(
@@ -238,15 +334,66 @@ async function ensureIncomeIsNotLoanLinked(id: number) {
 }
 
 function mapIncomeRow(row: IncomeRow): Income {
+  const behavior = mapBehavior(row.behavior) ?? 'base';
+  // Derivar legacyCategory y origin a partir de behavior
+  const legacyCategory = getLegacyCategoryCode(behavior) ?? 'other';
+  const origin = behavior === 'family_contribution' || behavior === 'additional' ? 'own' : 'family';
+
   return {
     id: row.id,
     date: row.date,
     description: row.description,
     amount: row.amount,
-    category: row.category as IncomeCategory,
-    origin: row.origin as IncomeOrigin,
+    category: legacyCategory,
+    origin,
+    categoryId: row.category_id ?? undefined,
+    categoryName: row.category_name ?? undefined,
+    behavior,
     observation: row.observation ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+function mapLegacyCategory(value: string): IncomeCategory | undefined {
+  return value === 'salary' ||
+    value === 'family_contribution' ||
+    value === 'other'
+    ? value
+    : undefined;
+}
+
+function getLegacyCategoryCode(behavior?: CategoryBehavior | null): 'salary' | 'family_contribution' | 'other' | undefined {
+  if (behavior === 'base') {
+    return 'salary';
+  }
+
+  if (behavior === 'family_contribution') {
+    return 'family_contribution';
+  }
+
+  return 'other';
+}
+
+function mapIncomeOrigin(
+  value: string | null | undefined,
+): IncomeOrigin | undefined {
+  return value === 'own' || value === 'family' ? value : undefined;
+}
+
+function mapBehavior(value: string | null): CategoryBehavior | undefined {
+  if (
+    value === 'normal' ||
+    value === 'base' ||
+    value === 'additional' ||
+    value === 'family_contribution' ||
+    value === 'loan_lent' ||
+    value === 'loan_borrowed' ||
+    value === 'loan_recovery' ||
+    value === 'loan_repayment'
+  ) {
+    return value;
+  }
+
+  return undefined;
 }

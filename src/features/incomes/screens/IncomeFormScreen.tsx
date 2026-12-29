@@ -16,8 +16,6 @@ import {
   HelperText,
   Menu,
   Portal,
-  RadioButton,
-  SegmentedButtons,
   Text,
   TextInput,
   useTheme,
@@ -28,25 +26,8 @@ import type { RootStackParamList } from '@app/navigation/AppNavigator';
 import { StateCard } from '@features/expenses/components';
 import { formatCurrency } from '@features/expenses/utils';
 import { useIncomeForm } from '@features/incomes/hooks';
-import type { IncomeCategory } from '@features/incomes/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IncomeForm'>;
-
-type IncomeCategoryOption = {
-  value: IncomeCategory;
-  label: string;
-  icon: string;
-};
-
-const INCOME_CATEGORY_OPTIONS: IncomeCategoryOption[] = [
-  { value: 'salary', label: 'Salario', icon: 'cash' },
-  {
-    value: 'family_contribution',
-    label: 'Aporte familiar',
-    icon: 'account-group',
-  },
-  { value: 'other', label: 'Otros ingresos', icon: 'cash-multiple' },
-];
 
 function toDatePickerValue(dateText: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText.trim());
@@ -74,6 +55,7 @@ function toDatePickerValue(dateText: string): Date {
 export function IncomeFormScreen({ navigation, route }: Props) {
   const incomeId = route.params?.incomeId;
   const {
+    categories,
     deleting,
     error,
     income,
@@ -93,15 +75,12 @@ export function IncomeFormScreen({ navigation, route }: Props) {
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const theme = useTheme();
-  const isSpecialMode =
-    !isEditing && values.tipoDeRegistro !== 'normal';
+  const selectedCategory = categories.find(
+    (category) => String(category.id) === values.categoryId,
+  );
   const screenTitle = isEditing
     ? 'Editar ingreso'
-    : values.tipoDeRegistro === 'borrowed'
-      ? 'Nuevo préstamo recibido'
-      : values.tipoDeRegistro === 'recovery'
-        ? 'Nueva recuperación'
-        : 'Nuevo ingreso';
+    : 'Nuevo ingreso';
 
   useEffect(() => {
     navigation.setOptions({ title: screenTitle });
@@ -183,8 +162,8 @@ export function IncomeFormScreen({ navigation, route }: Props) {
     setField('date', `${year}-${month}-${day}`);
   };
 
-  const selectedCategoryOption = INCOME_CATEGORY_OPTIONS.find(
-    (option) => option.value === values.category,
+  const selectableCategories = categories.filter(
+    (category) => category.active,
   );
   const selectedLoan = loanOptions.find(
     (loan) => String(loan.id) === values.loanId,
@@ -200,29 +179,6 @@ export function IncomeFormScreen({ navigation, route }: Props) {
       >
         <Card mode="outlined" style={styles.card}>
           <Card.Content style={styles.content}>
-            {!isEditing ? (
-              <View style={styles.fieldGroup}>
-                <Text variant="titleSmall">Tipo de registro</Text>
-                <SegmentedButtons
-                  value={values.tipoDeRegistro}
-                  onValueChange={(value) => {
-                    if (
-                      value === 'normal' ||
-                      value === 'recovery' ||
-                      value === 'borrowed'
-                    ) {
-                      setField('tipoDeRegistro', value);
-                    }
-                  }}
-                  buttons={[
-                    { value: 'normal', label: 'Normal' },
-                    { value: 'recovery', label: 'Recuperación' },
-                    { value: 'borrowed', label: 'Préstamo' },
-                  ]}
-                />
-              </View>
-            ) : null}
-
             <TouchableOpacity
               testID="input-fecha"
               style={styles.dateField}
@@ -255,16 +211,56 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                 }
               />
             </TouchableOpacity>
-            <HelperText
-              type="error"
-              visible={Boolean(fieldErrors.date)}
-              style={styles.helperText}
-            >
-              {fieldErrors.date}
-            </HelperText>
+            {fieldErrors.date ? (
+              <HelperText type="error" visible style={styles.helperText}>
+                {fieldErrors.date}
+              </HelperText>
+            ) : null}
 
-            {values.tipoDeRegistro === 'borrowed' ? (
-              <View>
+            <Menu
+              visible={categoryMenuVisible}
+              onDismiss={() => setCategoryMenuVisible(false)}
+              anchor={
+                <Button
+                  mode="outlined"
+                  icon="shape-outline"
+                  onPress={() => setCategoryMenuVisible(true)}
+                  disabled={selectableCategories.length === 0}
+                  accessibilityLabel={`Categoría del ingreso: ${
+                    selectedCategory?.name ?? 'Sin categoría'
+                  }`}
+                  accessibilityHint="Abre la lista de categorías de ingreso"
+                  contentStyle={styles.touchTarget}
+                >
+                  {selectedCategory?.name ?? 'Selecciona una categoría'}
+                </Button>
+              }
+            >
+              {selectableCategories.map((category) => (
+                <Menu.Item
+                  key={category.id}
+                  testID={`menu-category-${category.id}`}
+                  leadingIcon="shape-outline"
+                  title={category.name}
+                  onPress={() => {
+                    setField('categoryId', String(category.id));
+                    setCategoryMenuVisible(false);
+                  }}
+                />
+              ))}
+            </Menu>
+            {selectableCategories.length === 0 ? (
+              <Text
+                variant="bodySmall"
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                No hay categorías de ingreso activas. Crea una en
+                Categorías para poder registrar ingresos.
+              </Text>
+            ) : null}
+
+            {values.categoryId && selectedCategory?.nature === 'income' && selectedCategory.systemKey === 'borrowed' && (
+              <>
                 <TextInput
                   testID="input-persona"
                   label="Persona o entidad *"
@@ -274,19 +270,16 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                   error={Boolean(fieldErrors.persona)}
                   style={styles.textInput}
                 />
-                <HelperText
-                  type="error"
-                  visible={Boolean(fieldErrors.persona)}
-                  style={styles.helperText}
-                >
-                  {fieldErrors.persona}
-                </HelperText>
-              </View>
-            ) : null}
+                {fieldErrors.persona ? (
+                  <HelperText type="error" visible style={styles.helperText}>
+                    {fieldErrors.persona}
+                  </HelperText>
+                ) : null}
+              </>
+            )}
 
-            {values.tipoDeRegistro === 'recovery' ? (
-              <View style={styles.fieldGroup}>
-                <Text variant="titleSmall">Préstamo a recuperar *</Text>
+            {values.categoryId && selectedCategory?.nature === 'income' && selectedCategory.systemKey === 'recovery' && (
+              <>
                 <Menu
                   visible={loanMenuVisible}
                   onDismiss={() => setLoanMenuVisible(false)}
@@ -316,42 +309,13 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                     />
                   ))}
                 </Menu>
-                {loanOptions.length === 0 ? (
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    No tienes préstamos activos por recuperar.
-                  </Text>
+                {fieldErrors.loanId ? (
+                  <HelperText type="error" visible style={styles.helperText}>
+                    {fieldErrors.loanId}
+                  </HelperText>
                 ) : null}
-                <HelperText
-                  type="error"
-                  visible={Boolean(fieldErrors.loanId)}
-                  style={styles.helperText}
-                >
-                  {fieldErrors.loanId}
-                </HelperText>
-              </View>
-            ) : null}
-
-            <TextInput
-              testID="input-descripcion"
-              label={
-                isSpecialMode ? 'Descripción (opcional)' : 'Descripción'
-              }
-              mode="outlined"
-              value={values.description}
-              onChangeText={(text) => setField('description', text)}
-              error={Boolean(fieldErrors.description)}
-              style={styles.textInput}
-            />
-            <HelperText
-              type="error"
-              visible={Boolean(fieldErrors.description)}
-              style={styles.helperText}
-            >
-              {fieldErrors.description}
-            </HelperText>
+              </>
+            )}
 
             <TextInput
               testID="input-valor"
@@ -363,103 +327,42 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               error={Boolean(fieldErrors.amount)}
               style={styles.textInput}
             />
-            <HelperText
-              type={fieldErrors.amount ? 'error' : 'info'}
-              visible={
-                Boolean(fieldErrors.amount) ||
-                Boolean(isEditing && income && !Number.isInteger(income.amount))
-              }
-              style={styles.helperText}
-            >
-              {fieldErrors.amount ??
-                'El importe fraccionario existente se conserva si no lo cambias.'}
-            </HelperText>
-
-            <View style={styles.fieldGroup}>
-              <Text variant="titleSmall">Origen *</Text>
-              <RadioButton.Group
-                value={values.origin}
-                onValueChange={(value) => {
-                  if (value === 'own' || value === 'family') {
-                    setField('origin', value);
-                  }
-                }}
-              >
-                <RadioButton.Item
-                  testID="origin-own"
-                  label="Ingreso propio"
-                  value="own"
-                  position="leading"
-                  style={styles.radioItem}
-                />
-                <RadioButton.Item
-                  testID="origin-family"
-                  label="Aporte familiar"
-                  value="family"
-                  position="leading"
-                  style={styles.radioItem}
-                />
-              </RadioButton.Group>
+            {fieldErrors.amount ||
+            (isEditing && income && !Number.isInteger(income.amount)) ? (
               <HelperText
-                type="error"
-                visible={Boolean(fieldErrors.origin)}
+                type={fieldErrors.amount ? 'error' : 'info'}
+                visible
                 style={styles.helperText}
               >
-                {fieldErrors.origin}
+                {fieldErrors.amount ??
+                  'El importe fraccionario existente se conserva si no lo cambias.'}
               </HelperText>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text variant="titleSmall">Categoría *</Text>
-              <Menu
-                visible={categoryMenuVisible}
-                onDismiss={() => setCategoryMenuVisible(false)}
-                anchor={
-                  <Button
-                    testID="input-categoria"
-                    mode="outlined"
-                    icon={selectedCategoryOption?.icon ?? 'category'}
-                    onPress={() => setCategoryMenuVisible(true)}
-                    accessibilityLabel={`Categoría del ingreso: ${selectedCategoryOption?.label ?? 'Otros ingresos'}`}
-                    accessibilityHint="Abre la lista de categorías de ingreso"
-                    contentStyle={styles.touchTarget}
-                  >
-                    {selectedCategoryOption?.label ?? 'Otros ingresos'}
-                  </Button>
-                }
-              >
-                {INCOME_CATEGORY_OPTIONS.map((option) => (
-                  <Menu.Item
-                    key={option.value}
-                    testID={`menu-${option.value}`}
-                    leadingIcon={option.icon}
-                    title={option.label}
-                    onPress={() => {
-                      setField('category', option.value);
-                      setCategoryMenuVisible(false);
-                    }}
-                  />
-                ))}
-              </Menu>
-              <HelperText
-                type="error"
-                visible={Boolean(fieldErrors.category)}
-                style={styles.helperText}
-              >
-                {fieldErrors.category}
-              </HelperText>
-            </View>
-
-            {values.tipoDeRegistro !== 'borrowed' ? (
-              <TextInput
-                testID="input-observacion"
-                label="Observación (opcional)"
-                mode="outlined"
-                value={values.observation}
-                onChangeText={(text) => setField('observation', text)}
-                style={styles.textInput}
-              />
             ) : null}
+
+            <TextInput
+              testID="input-descripcion"
+              label="Descripción"
+              mode="outlined"
+              value={values.description}
+              onChangeText={(text) => setField('description', text)}
+              error={Boolean(fieldErrors.description)}
+              style={styles.textInput}
+            />
+            {fieldErrors.description ? (
+              <HelperText type="error" visible style={styles.helperText}>
+                {fieldErrors.description}
+              </HelperText>
+            ) : null}
+
+            <TextInput
+              testID="input-observacion"
+              label="Observación (opcional)"
+              mode="outlined"
+              value={values.observation ?? ''}
+              onChangeText={(text) => setField('observation', text)}
+              style={styles.textInput}
+            />
+
             {inlineMessage ? (
               <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
                 {inlineMessage}
@@ -474,13 +377,7 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                 disabled={saving || deleting}
                 onPress={handleSave}
               >
-                {isEditing
-                  ? 'Actualizar ingreso'
-                  : values.tipoDeRegistro === 'recovery'
-                    ? 'Registrar recuperación'
-                    : values.tipoDeRegistro === 'borrowed'
-                      ? 'Guardar préstamo recibido'
-                      : 'Guardar ingreso'}
+                {isEditing ? 'Actualizar ingreso' : 'Guardar ingreso'}
               </Button>
 
               {isEditing ? (
@@ -591,13 +488,6 @@ const styles = StyleSheet.create({
   helperText: {
     fontSize: 14,
     lineHeight: 20,
-  },
-  radioItem: {
-    minHeight: 48,
-  },
-  fieldGroup: {
-    gap: 4,
-    marginTop: 4,
   },
   actions: {
     gap: 12,

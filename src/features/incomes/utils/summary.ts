@@ -1,3 +1,4 @@
+import type { CategoryBehavior } from '@features/expenses/types';
 import type { Income } from '@features/incomes/types';
 
 export type IncomeSummary = {
@@ -15,11 +16,12 @@ export type MonthlyFlows = {
 };
 
 /**
- * Clasifica cada ingreso una sola vez:
- * - Aportes familiares: origen familiar.
- * - Ingresos adicionales: origen propio con categoría "Otros ingresos".
+ * Clasifica cada ingreso una sola vez usando los datos guardados en el
+ * movimiento (instantánea):
+ * - Aportes familiares: origen familiar (incluye aportes familiares adicionales).
+ * - Ingresos adicionales: origen propio con comportamiento adicional o
+ *   provenientes de préstamos (recuperaciones y préstamos recibidos).
  * - Ingresos propios base: el resto de ingresos de origen propio.
- *
  * Así, ingresos propios = base + adicionales, sin duplicar montos.
  */
 export function summarizeIncomes(incomes: readonly Income[]): IncomeSummary {
@@ -30,10 +32,15 @@ export function summarizeIncomes(incomes: readonly Income[]): IncomeSummary {
 
   for (const income of incomes) {
     total += income.amount;
+    const behavior = resolveIncomeBehavior(income);
 
     if (income.origin === 'family') {
       familyContribution += income.amount;
-    } else if (income.category === 'other') {
+    } else if (
+      behavior === 'additional' ||
+      behavior === 'loan_borrowed' ||
+      behavior === 'loan_recovery'
+    ) {
       additionalIncome += income.amount;
     } else {
       ownBaseIncome += income.amount;
@@ -48,6 +55,22 @@ export function summarizeIncomes(incomes: readonly Income[]): IncomeSummary {
     additionalIncome,
     familyContribution,
   };
+}
+
+function resolveIncomeBehavior(income: Income): CategoryBehavior {
+  if (income.behavior) {
+    return income.behavior;
+  }
+
+  if (income.category === 'other') {
+    return 'additional';
+  }
+
+  if (income.category === 'family_contribution') {
+    return 'family_contribution';
+  }
+
+  return 'base';
 }
 
 /**

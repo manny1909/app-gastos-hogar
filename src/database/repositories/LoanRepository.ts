@@ -209,6 +209,36 @@ async function findLoanRow(
   );
 }
 
+type SpecialCategoryRow = {
+  id: number;
+  name: string;
+  nature: string;
+  income_origin: string | null;
+  behavior: string | null;
+};
+
+async function loadSpecialCategory(
+  database: SQLite.SQLiteDatabase,
+  systemKey: string,
+): Promise<SpecialCategoryRow> {
+  const category = await database.getFirstAsync<SpecialCategoryRow>(
+    `
+      SELECT id, name, nature, income_origin, behavior
+      FROM categories
+      WHERE system_key = ?;
+    `,
+    [systemKey],
+  );
+
+  if (!category || category.nature !== 'special') {
+    throw new Error(
+      'No se encontró la categoría especial de préstamo. Vuelve a abrir la aplicación.',
+    );
+  }
+
+  return category;
+}
+
 async function loadLoansWithPayments(
   database: SQLite.SQLiteDatabase,
   loanRows: LoanRow[],
@@ -251,18 +281,19 @@ export const LoanRepository = {
 
       const expenseDescription =
         validation.description ?? `Préstamo a ${validation.person}`;
+      const category = await loadSpecialCategory(txn, 'loan_lent');
 
       const expenseResult = await txn.runAsync(
         `INSERT INTO expenses (
           date, description, amount, category_id, classification,
-          created_at, updated_at
+          comparison_group, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?);`,
+        VALUES (?, ?, ?, ?, ?, NULL, ?, ?);`,
         [
           validation.date,
           expenseDescription,
           input.amount,
-          input.categoryId ?? null,
+          category.id,
           input.classification,
           now,
           now,
@@ -325,19 +356,25 @@ export const LoanRepository = {
 
       const incomeDescription =
         validation.description ?? `Préstamo recibido de ${validation.person}`;
+      const category = await loadSpecialCategory(txn, 'loan_borrowed');
+      const origin =
+        category.income_origin === 'family' ? 'family' : 'own';
+      const behavior = category.behavior ?? 'loan_borrowed';
 
       const incomeResult = await txn.runAsync(
         `INSERT INTO incomes (
-          date, description, amount, category, origin, observation,
-          created_at, updated_at
+          date, description, amount, category, origin, category_id, behavior,
+          observation, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           validation.date,
           incomeDescription,
           input.amount,
-          input.category,
-          input.origin,
+          'other',
+          origin,
+          category.id,
+          behavior,
           null,
           now,
           now,
@@ -429,18 +466,25 @@ export const LoanRepository = {
         input.description?.trim() ||
         `Recuperación de préstamo de ${loanRow.person}`;
 
+      const category = await loadSpecialCategory(txn, 'loan_recovery');
+      const origin =
+        category.income_origin === 'family' ? 'family' : 'own';
+      const behavior = category.behavior ?? 'loan_recovery';
+
       const incomeResult = await txn.runAsync(
         `INSERT INTO incomes (
-          date, description, amount, category, origin, observation,
-          created_at, updated_at
+          date, description, amount, category, origin, category_id, behavior,
+          observation, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           validation.date,
           description,
           input.amount,
-          input.category,
-          input.origin,
+          'other',
+          origin,
+          category.id,
+          behavior,
           input.observation?.trim() || null,
           now,
           now,
@@ -533,17 +577,18 @@ export const LoanRepository = {
         input.observation?.trim() ||
         `Devolución de préstamo de ${loanRow.person}`;
 
+      const category = await loadSpecialCategory(txn, 'loan_repayment');
       const expenseResult = await txn.runAsync(
         `INSERT INTO expenses (
           date, description, amount, category_id, classification,
-          created_at, updated_at
+          comparison_group, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?);`,
+        VALUES (?, ?, ?, ?, ?, NULL, ?, ?);`,
         [
           validation.date,
           description,
           input.amount,
-          input.categoryId ?? null,
+          category.id,
           input.classification,
           now,
           now,

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { IncomeRepository, LoanRepository } from '@database/repositories';
+import {
+  CategoryRepository,
+  IncomeRepository,
+  LoanRepository,
+} from '@database/repositories';
+import type { Category } from '@features/expenses/types';
 import type { Loan } from '@features/loans/types';
 import { createOperationKey } from '@features/loans/utils';
 import type { Income } from '@features/incomes/types';
@@ -16,8 +21,7 @@ export type { IncomeFormValues } from '@features/incomes/utils';
 function createEmptyValues(): IncomeFormValues {
   return {
     amount: '',
-    category: 'other',
-    origin: 'own',
+    categoryId: '',
     date: currentDate(),
     description: '',
     observation: '',
@@ -27,8 +31,43 @@ function createEmptyValues(): IncomeFormValues {
   };
 }
 
+function getDefaultIncomeCategoryId(categories: readonly Category[]): string {
+  const active = categories.filter((category) => category.active);
+  const preferred =
+    active.find((category) => category.systemKey === 'income_other') ??
+    active[0];
+
+  return preferred ? String(preferred.id) : '';
+}
+
+function resolveIncomeCategoryId(
+  income: Income,
+  categories: readonly Category[],
+): string {
+  if (income.categoryId != null) {
+    return String(income.categoryId);
+  }
+
+  const behavior =
+    income.behavior ??
+    (income.category === 'salary'
+      ? 'base'
+      : income.category === 'family_contribution'
+        ? 'family_contribution'
+        : 'additional');
+
+  const matching = categories.find(
+    (category) =>
+      category.incomeOrigin === income.origin &&
+      category.behavior === behavior,
+  );
+
+  return matching ? String(matching.id) : '';
+}
+
 export function useIncomeForm(incomeId?: number) {
   const [values, setValues] = useState<IncomeFormValues>(createEmptyValues);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loanOptions, setLoanOptions] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -51,19 +90,25 @@ export function useIncomeForm(incomeId?: number) {
       setLoadError(null);
 
       try {
-        const [loansResult, incomeResult] = await Promise.all([
-          !isEditing
-            ? LoanRepository.findActiveByDirection('lent')
-            : Promise.resolve<Loan[]>([]),
-          isEditing && incomeId != null
-            ? IncomeRepository.findById(incomeId)
-            : Promise.resolve(null),
-        ]);
+        const [categoriesResult, loansResult, incomeResult] =
+          await Promise.all([
+            CategoryRepository.findAll(),
+            !isEditing
+              ? LoanRepository.findActiveByDirection('lent')
+              : Promise.resolve<Loan[]>([]),
+            isEditing && incomeId != null
+              ? IncomeRepository.findById(incomeId)
+              : Promise.resolve(null),
+          ]);
 
         if (!isMounted) {
           return;
         }
 
+        const incomeCategories = categoriesResult.filter(
+          (category) => category.nature === 'income',
+        );
+        setCategories(incomeCategories);
         setLoanOptions(loansResult);
 
         if (isEditing && incomeId != null) {
@@ -76,8 +121,10 @@ export function useIncomeForm(incomeId?: number) {
           setIncome(incomeResult);
           setValues({
             amount: String(incomeResult.amount),
-            category: incomeResult.category,
-            origin: incomeResult.origin,
+            categoryId: resolveIncomeCategoryId(
+              incomeResult,
+              incomeCategories,
+            ),
             date: incomeResult.date,
             description: incomeResult.description,
             observation: incomeResult.observation ?? '',
@@ -87,7 +134,10 @@ export function useIncomeForm(incomeId?: number) {
           });
         } else {
           setIncome(null);
-          setValues(createEmptyValues());
+          setValues({
+            ...createEmptyValues(),
+            categoryId: getDefaultIncomeCategoryId(incomeCategories),
+          });
         }
       } catch (loadError) {
         if (isMounted) {
@@ -111,28 +161,16 @@ export function useIncomeForm(incomeId?: number) {
     };
   }, [incomeId, isEditing]);
 
+  const selectedCategory = categories.find(
+    (category) => String(category.id) === values.categoryId,
+  );
+
   function setField<K extends keyof IncomeFormValues>(
     field: K,
     value: IncomeFormValues[K],
   ) {
     operationKeyRef.current = null;
-    setValues((current) => {
-      if (field === 'tipoDeRegistro') {
-        return {
-          ...current,
-          [field]: value,
-          persona: '',
-          loanId: '',
-        };
-      }
-
-      return { ...current, [field]: value };
-    });
-    if (field === 'tipoDeRegistro') {
-      setFieldErrors({});
-      return;
-    }
-
+    setValues((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   }
 
@@ -141,9 +179,7 @@ export function useIncomeForm(incomeId?: number) {
       return null;
     }
 
-    const formValues = isEditing
-      ? { ...values, tipoDeRegistro: 'normal' as const, persona: '', loanId: '' }
-      : values;
+    const formValues = values;
     const selectedLoan = loanOptions.find(
       (loan) => String(loan.id) === formValues.loanId,
     );
@@ -154,6 +190,7 @@ export function useIncomeForm(incomeId?: number) {
       {
         loanBalance: selectedLoan?.balance,
         loanExists: selectedLoan != null,
+        categories,
       },
     );
 
@@ -192,8 +229,6 @@ export function useIncomeForm(incomeId?: number) {
             amount: payload.amount,
             description: payload.description,
             observation: payload.observation,
-            category: payload.category,
-            origin: payload.origin,
             operationKey,
           });
 
@@ -206,8 +241,6 @@ export function useIncomeForm(incomeId?: number) {
           date: payload.date,
           amount: payload.amount,
           description: payload.description,
-          category: payload.category,
-          origin: payload.origin,
           operationKey,
         });
 
@@ -257,6 +290,7 @@ export function useIncomeForm(incomeId?: number) {
   }
 
   return {
+    categories,
     deleting,
     error,
     income,
@@ -268,6 +302,7 @@ export function useIncomeForm(incomeId?: number) {
     remove,
     save,
     saving,
+    selectedCategory,
     setField,
     values,
   };

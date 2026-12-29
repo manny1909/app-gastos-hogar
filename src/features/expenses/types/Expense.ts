@@ -1,3 +1,5 @@
+import type { HouseholdComparisonGroup } from './Category';
+
 export type ExpenseClassification = 'personal' | 'household';
 
 export interface Expense {
@@ -7,6 +9,7 @@ export interface Expense {
   amount: number;
   categoryId?: number;
   classification?: ExpenseClassification;
+  comparisonGroup?: HouseholdComparisonGroup;
   createdAt: string;
   updatedAt: string;
 }

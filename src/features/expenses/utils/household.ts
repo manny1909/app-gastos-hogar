@@ -1,14 +1,14 @@
-import type { ExpenseClassification } from '@features/expenses/types';
+import type {
+  ExpenseClassification,
+  HouseholdComparisonGroup,
+} from '@features/expenses/types';
+import {
+  HOUSEHOLD_COMPARISON_GROUPS,
+} from '@features/expenses/types';
 
-export const HOUSEHOLD_COMPARISON_CATEGORIES = [
-  'Alimentación',
-  'Servicios',
-  'Salud',
-  'Otros',
-] as const;
+export const HOUSEHOLD_COMPARISON_CATEGORIES = HOUSEHOLD_COMPARISON_GROUPS;
 
-export type HouseholdComparisonCategory =
-  (typeof HOUSEHOLD_COMPARISON_CATEGORIES)[number];
+export type HouseholdComparisonCategory = HouseholdComparisonGroup;
 
 export type HouseholdCategoryTotal = {
   category: HouseholdComparisonCategory;
@@ -32,11 +32,11 @@ export type FamilyComparison = {
 
 type HouseholdExpense = {
   amount: number;
-  categoryName?: string;
+  comparisonGroup?: HouseholdComparisonGroup;
   classification?: ExpenseClassification;
 };
 
-const CATEGORY_BY_NORMALIZED_NAME: Record<string, HouseholdComparisonCategory> =
+const GROUP_BY_NORMALIZED_NAME: Record<string, HouseholdComparisonCategory> =
   {
     alimentacion: 'Alimentación',
     servicios: 'Servicios',
@@ -44,7 +44,7 @@ const CATEGORY_BY_NORMALIZED_NAME: Record<string, HouseholdComparisonCategory> =
     otros: 'Otros',
   };
 
-function normalizeCategoryName(name: string): string {
+function normalizeGroupName(name: string): string {
   return name
     .trim()
     .toLocaleLowerCase('es-CO')
@@ -53,21 +53,22 @@ function normalizeCategoryName(name: string): string {
 }
 
 export function getHouseholdComparisonCategory(
-  categoryName?: string,
+  value?: string,
 ): HouseholdComparisonCategory | null {
-  if (!categoryName) {
+  if (!value) {
     return null;
   }
 
-  return CATEGORY_BY_NORMALIZED_NAME[normalizeCategoryName(categoryName)] ?? null;
+  return GROUP_BY_NORMALIZED_NAME[normalizeGroupName(value)] ?? null;
 }
 
 /**
  * Gasto real del hogar (RF-06):
  * - Solo gastos clasificados explícitamente como "Del hogar".
- * - Solo las categorías aprobadas para la comparación (DF-02).
+ * - Solo gastos cuya instantánea tenga uno de los grupos aprobados (DF-02).
  * - Cada gasto se cuenta una sola vez.
  * - Los gastos sin clasificar no se suman.
+ * - No depende del nombre visible de la categoría.
  */
 export function summarizeHouseholdRealSpending(
   expenses: readonly HouseholdExpense[],
@@ -84,7 +85,9 @@ export function summarizeHouseholdRealSpending(
       continue;
     }
 
-    const category = getHouseholdComparisonCategory(expense.categoryName);
+    const category = expense.comparisonGroup
+      ? getHouseholdComparisonCategory(expense.comparisonGroup)
+      : null;
 
     if (!category) {
       continue;

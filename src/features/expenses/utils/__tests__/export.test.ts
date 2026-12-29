@@ -122,6 +122,28 @@ describe('expensesToCsv', () => {
     expect(csv).not.toMatch(/ahorro|saldo|disponible/i);
   });
 
+  it('usa la categoría guardada en el movimiento para ingresos especiales', () => {
+    const csv = expensesAndIncomesToCsv([], [
+      {
+        id: 5,
+        date: '2026-12-28',
+        description: 'Recuperación',
+        amount: 250000,
+        category: 'other',
+        origin: 'own',
+        categoryId: 12,
+        categoryName: 'Recuperación de préstamo',
+        behavior: 'loan_recovery',
+        createdAt: '',
+        updatedAt: '',
+      },
+    ]);
+
+    expect(csv).toContain(
+      '"2026-12-28";"Recuperación";"250000";"Recuperación de préstamo";"";"Ingreso";"Propio"',
+    );
+  });
+
   it('escapes quotes and protects text that could be a spreadsheet formula', () => {
     const csv = expensesToCsv([
       {
@@ -139,5 +161,27 @@ describe('expensesToCsv', () => {
     expect(csv).toContain(`"'=HYPERLINK(""https://example.invalid"")"`);
     expect(csv).toContain('"Sin categoría"');
     expect(csv).toContain('"Sin clasificar"');
+  });
+
+  it('protege el nombre de categoría de ingreso contra fórmulas de hoja de cálculo', () => {
+    const csv = expensesAndIncomesToCsv([], [
+      {
+        id: 6,
+        date: '2026-12-28',
+        description: 'Ingreso',
+        amount: 1000,
+        category: 'other',
+        origin: 'own',
+        categoryId: 20,
+        categoryName: '=SUMA(A1:A2)',
+        behavior: 'additional',
+        createdAt: '',
+        updatedAt: '',
+      },
+    ]);
+
+    expect(csv).toContain(
+      '"Ingreso";"1000";"\'=SUMA(A1:A2)";"";"Ingreso";"Propio"',
+    );
   });
 });

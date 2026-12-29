@@ -16,8 +16,6 @@ import {
   HelperText,
   Menu,
   Portal,
-  RadioButton,
-  SegmentedButtons,
   Text,
   TextInput,
   useTheme,
@@ -59,6 +57,7 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
   const {
     categories,
     deleting,
+    effectiveClassification,
     error,
     expense,
     fieldErrors,
@@ -77,15 +76,9 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const theme = useTheme();
-  const isSpecialMode =
-    !isEditing && values.registro !== 'normal';
   const screenTitle = isEditing
     ? 'Editar gasto'
-    : values.registro === 'loanMade'
-      ? 'Nuevo préstamo realizado'
-      : values.registro === 'loanRepayment'
-        ? 'Nueva devolución'
-        : 'Nuevo gasto';
+    : 'Nuevo gasto';
 
   useEffect(() => {
     navigation.setOptions({ title: screenTitle });
@@ -93,6 +86,9 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
 
   const selectedCategory = categories.find(
     (category) => String(category.id) === values.categoryId,
+  );
+  const selectableCategories = categories.filter(
+    (category) => category.nature === 'expense' && category.active,
   );
   const selectedLoan = loanOptions.find(
     (loan) => String(loan.id) === values.loanId,
@@ -183,29 +179,6 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
       >
         <Card mode="outlined" style={styles.card}>
           <Card.Content style={styles.content}>
-            {!isEditing ? (
-              <View style={styles.classificationGroup}>
-                <Text variant="titleSmall">Tipo de registro</Text>
-                <SegmentedButtons
-                  value={values.registro}
-                  onValueChange={(value) => {
-                    if (
-                      value === 'normal' ||
-                      value === 'loanMade' ||
-                      value === 'loanRepayment'
-                    ) {
-                      setField('registro', value);
-                    }
-                  }}
-                  buttons={[
-                    { value: 'normal', label: 'Normal' },
-                    { value: 'loanMade', label: 'Préstamo' },
-                    { value: 'loanRepayment', label: 'Devolución' },
-                  ]}
-                />
-              </View>
-            ) : null}
-
             <TouchableOpacity
               testID="input-fecha"
               style={styles.dateField}
@@ -238,12 +211,54 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                 }
               />
             </TouchableOpacity>
-            <HelperText type="error" visible={Boolean(fieldErrors.date)}>
-              {fieldErrors.date}
-            </HelperText>
+            {fieldErrors.date ? (
+              <HelperText type="error" visible style={styles.helperText}>
+                {fieldErrors.date}
+              </HelperText>
+            ) : null}
 
-            {values.registro === 'loanMade' ? (
-              <View>
+            <Menu
+              visible={categoryMenuVisible}
+              onDismiss={() => setCategoryMenuVisible(false)}
+              anchor={
+                <Button
+                  mode="outlined"
+                  icon="shape-outline"
+                  onPress={() => setCategoryMenuVisible(true)}
+                  disabled={selectableCategories.length === 0}
+                  accessibilityLabel={`Categoría del gasto: ${selectedCategory?.name ?? 'Sin categoría'}`}
+                  accessibilityHint="Abre la lista de categorías"
+                  contentStyle={styles.touchTarget}
+                >
+                  {selectedCategory
+                    ? selectedCategory.name
+                    : 'Sin categoría'}
+                </Button>
+              }
+            >
+              <Menu.Item
+                testID="menu-sin-categoria"
+                leadingIcon="close-circle-outline"
+                title="Sin categoría"
+                onPress={() => {
+                  setField('categoryId', '');
+                  setCategoryMenuVisible(false);
+                }}
+              />
+              {selectableCategories.map((category) => (
+                <Menu.Item
+                  key={category.id}
+                  title={category.name}
+                  onPress={() => {
+                    setField('categoryId', String(category.id));
+                    setCategoryMenuVisible(false);
+                  }}
+                />
+              ))}
+            </Menu>
+
+            {selectedCategory?.nature === 'expense' && selectedCategory.systemKey === 'loan_made' && (
+              <>
                 <TextInput
                   testID="input-persona"
                   label="Persona o entidad *"
@@ -253,19 +268,16 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                   error={Boolean(fieldErrors.persona)}
                   style={styles.textInput}
                 />
-                <HelperText
-                  type="error"
-                  visible={Boolean(fieldErrors.persona)}
-                  style={styles.helperText}
-                >
-                  {fieldErrors.persona}
-                </HelperText>
-              </View>
-            ) : null}
+                {fieldErrors.persona ? (
+                  <HelperText type="error" visible style={styles.helperText}>
+                    {fieldErrors.persona}
+                  </HelperText>
+                ) : null}
+              </>
+            )}
 
-            {values.registro === 'loanRepayment' ? (
-              <View style={styles.classificationGroup}>
-                <Text variant="titleSmall">Préstamo a devolver *</Text>
+            {selectedCategory?.nature === 'expense' && selectedCategory.systemKey === 'loan_repayment' && (
+              <>
                 <Menu
                   visible={loanMenuVisible}
                   onDismiss={() => setLoanMenuVisible(false)}
@@ -295,45 +307,13 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                     />
                   ))}
                 </Menu>
-                {loanOptions.length === 0 ? (
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    No tienes préstamos recibidos activos para devolver.
-                  </Text>
+                {fieldErrors.loanId ? (
+                  <HelperText type="error" visible style={styles.helperText}>
+                    {fieldErrors.loanId}
+                  </HelperText>
                 ) : null}
-                <HelperText
-                  type="error"
-                  visible={Boolean(fieldErrors.loanId)}
-                  style={styles.helperText}
-                >
-                  {fieldErrors.loanId}
-                </HelperText>
-              </View>
-            ) : null}
-
-            <TextInput
-              testID="input-descripcion"
-              label={isSpecialMode ? 'Descripción (opcional)' : 'Descripción'}
-              mode="outlined"
-              value={values.description}
-              onChangeText={(text) => setField('description', text)}
-              error={Boolean(fieldErrors.description)}
-              style={[
-                styles.textInput,
-                fieldErrors.description && {
-                  borderColor: theme.colors.error,
-                },
-              ]}
-            />
-            <HelperText
-              type="error"
-              visible={Boolean(fieldErrors.description)}
-              style={styles.helperText}
-            >
-              {fieldErrors.description}
-            </HelperText>
+              </>
+            )}
 
             <TextInput
               testID="input-valor"
@@ -350,104 +330,46 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                 },
               ]}
             />
-            <HelperText
-              type={fieldErrors.amount ? 'error' : 'info'}
-              visible={
-                Boolean(fieldErrors.amount) ||
-                Boolean(isEditing && expense && !Number.isInteger(expense.amount))
-              }
-              style={styles.helperText}
-            >
-              {fieldErrors.amount ??
-                'El importe fraccionario existente se conserva si no lo cambias.'}
-            </HelperText>
-
-            <Menu
-              visible={categoryMenuVisible}
-              onDismiss={() => setCategoryMenuVisible(false)}
-              anchor={
-                <Button
-                  mode="outlined"
-                  icon="shape-outline"
-                  onPress={() => setCategoryMenuVisible(true)}
-                  disabled={categories.length === 0}
-                  accessibilityLabel={`Categoría del gasto: ${selectedCategory?.name ?? 'Sin categoría'}`}
-                  accessibilityHint="Abre la lista de categorías"
-                  contentStyle={styles.touchTarget}
-                >
-                  {selectedCategory ? selectedCategory.name : 'Sin categoría'}
-                </Button>
-              }
-            >
-              <Menu.Item
-                testID="menu-sin-categoria"
-                leadingIcon="close-circle-outline"
-                title="Sin categoría"
-                onPress={() => {
-                  setField('categoryId', '');
-                  setCategoryMenuVisible(false);
-                }}
-              />
-              {categories.map((category) => (
-                <Menu.Item
-                  key={category.id}
-                  title={category.name}
-                  onPress={() => {
-                    setField('categoryId', String(category.id));
-                    setCategoryMenuVisible(false);
-                  }}
-                />
-              ))}
-            </Menu>
-
-            {categories.length === 0 ? (
-              <Text
-                variant="bodySmall"
-                style={{ color: theme.colors.onSurfaceVariant }}
-              >
-                Sin categorías registradas; puedes guardar el gasto así.
-              </Text>
-            ) : null}
-
-            <View style={styles.classificationGroup}>
-              <Text variant="titleSmall">
-                {isEditing ? 'Clasificación' : 'Clasificación *'}
-              </Text>
-              <RadioButton.Group
-                value={values.classification}
-                onValueChange={(value) => {
-                  if (value === 'personal' || value === 'household') {
-                    setField('classification', value);
-                  }
-                }}
-              >
-                <RadioButton.Item
-                  testID="classification-personal"
-                  label="Personal"
-                  value="personal"
-                  position="leading"
-                  style={styles.radioItem}
-                />
-                <RadioButton.Item
-                  testID="classification-household"
-                  label="Del hogar"
-                  value="household"
-                  position="leading"
-                  style={styles.radioItem}
-                />
-              </RadioButton.Group>
+            {fieldErrors.amount ||
+            (isEditing && expense && !Number.isInteger(expense.amount)) ? (
               <HelperText
-                type={fieldErrors.classification ? 'error' : 'info'}
-                visible={
-                  Boolean(fieldErrors.classification) ||
-                  Boolean(isEditing && !values.classification)
-                }
+                type={fieldErrors.amount ? 'error' : 'info'}
+                visible
                 style={styles.helperText}
               >
-                {fieldErrors.classification ??
-                  'Este gasto antiguo seguirá sin clasificar si no eliges una opción.'}
+                {fieldErrors.amount ??
+                  'El importe fraccionario existente se conserva si no lo cambias.'}
               </HelperText>
-            </View>
+            ) : null}
+
+            <TextInput
+              testID="input-descripcion"
+              label="Descripción"
+              mode="outlined"
+              value={values.description}
+              onChangeText={(text) => setField('description', text)}
+              error={Boolean(fieldErrors.description)}
+              style={[
+                styles.textInput,
+                fieldErrors.description && {
+                  borderColor: theme.colors.error,
+                },
+              ]}
+            />
+            {fieldErrors.description ? (
+              <HelperText type="error" visible style={styles.helperText}>
+                {fieldErrors.description}
+              </HelperText>
+            ) : null}
+
+            <TextInput
+              testID="input-observacion"
+              label="Observación (opcional)"
+              mode="outlined"
+              value={values.observation ?? ''}
+              onChangeText={(text) => setField('observation', text)}
+              style={styles.textInput}
+            />
 
             {inlineMessage ? (
               <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
@@ -463,13 +385,7 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                 disabled={saving || deleting}
                 onPress={handleSave}
               >
-                {isEditing
-                  ? 'Actualizar gasto'
-                  : values.registro === 'loanMade'
-                    ? 'Guardar préstamo'
-                    : values.registro === 'loanRepayment'
-                      ? 'Registrar devolución'
-                      : 'Guardar gasto'}
+                {isEditing ? 'Actualizar gasto' : 'Guardar gasto'}
               </Button>
 
               {isEditing ? (
@@ -578,13 +494,6 @@ const styles = StyleSheet.create({
   helperText: {
     fontSize: 14,
     lineHeight: 20,
-  },
-  radioItem: {
-    minHeight: 48,
-  },
-  classificationGroup: {
-    gap: 4,
-    marginTop: 4,
   },
   actions: {
     gap: 12,

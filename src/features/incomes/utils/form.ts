@@ -1,15 +1,11 @@
+import type { Category } from '@features/expenses/types';
 import { parseAmountInput, parseExpenseDate } from '@features/expenses/utils';
-import type {
-  IncomeCategory,
-  IncomeOrigin,
-} from '@features/incomes/types';
 
 export type IncomeRegistro = 'normal' | 'recovery' | 'borrowed';
 
 export type IncomeFormValues = {
   amount: string;
-  category: IncomeCategory;
-  origin: IncomeOrigin;
+  categoryId: string;
   date: string;
   description: string;
   observation: string;
@@ -22,8 +18,7 @@ export type IncomeFieldErrors = Partial<Record<keyof IncomeFormValues, string>>;
 
 export type IncomeFormPayload = {
   amount: number;
-  category: IncomeCategory;
-  origin: IncomeOrigin;
+  categoryId: number;
   date: string;
   description: string;
   observation?: string;
@@ -33,8 +28,6 @@ export type BorrowedLoanPayload = {
   tipoDeRegistro: 'borrowed';
   person: string;
   amount: number;
-  category: IncomeCategory;
-  origin: IncomeOrigin;
   date: string;
   description?: string;
   observation?: string;
@@ -44,8 +37,6 @@ export type RecoveryLoanPayload = {
   tipoDeRegistro: 'recovery';
   loanId: number;
   amount: number;
-  category: IncomeCategory;
-  origin: IncomeOrigin;
   date: string;
   description?: string;
   observation?: string;
@@ -59,21 +50,25 @@ export type IncomeFormPayloadResult =
 export type IncomeFormParseContext = {
   loanBalance?: number;
   loanExists?: boolean;
+  categories?: readonly Category[];
 };
-
-const INCOME_CATEGORIES: readonly IncomeCategory[] = [
-  'salary',
-  'family_contribution',
-  'other',
-];
-
-const INCOME_ORIGINS: readonly IncomeOrigin[] = ['own', 'family'];
 
 const INCOME_REGISTROS: readonly IncomeRegistro[] = [
   'normal',
   'recovery',
   'borrowed',
 ];
+
+function parsePositiveCategoryId(value: string): number | null {
+  const trimmed = value.trim();
+
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
 
 function parsePositiveLoanId(value: string): number | null {
   const trimmed = value.trim();
@@ -101,6 +96,10 @@ export function parseIncomeForm(
   const amountResult = parseAmountInput(values.amount, preservedAmount);
   const description = values.description.trim();
   const persona = values.persona.trim();
+  const categoryId = parsePositiveCategoryId(values.categoryId);
+  const selectedCategory = context.categories?.find(
+    (category) => category.id === categoryId,
+  );
 
   if (!INCOME_REGISTROS.includes(tipoDeRegistro)) {
     errors.tipoDeRegistro = 'Selecciona un tipo de registro válido.';
@@ -114,12 +113,20 @@ export function parseIncomeForm(
     errors.amount = amountResult.error;
   }
 
-  if (!INCOME_CATEGORIES.includes(values.category)) {
-    errors.category = 'Selecciona una categoría de ingreso.';
-  }
-
-  if (!INCOME_ORIGINS.includes(values.origin)) {
-    errors.origin = 'Selecciona si el ingreso es propio o familiar.';
+  if (tipoDeRegistro === 'normal') {
+    if (
+      categoryId == null ||
+      (context.categories &&
+        (!selectedCategory || selectedCategory.nature !== 'income'))
+    ) {
+      errors.categoryId = 'Selecciona una categoría de ingreso.';
+    } else if (
+      !isEditing &&
+      selectedCategory &&
+      selectedCategory.active === false
+    ) {
+      errors.categoryId = 'La categoría seleccionada no está disponible.';
+    }
   }
 
   if (tipoDeRegistro === 'normal' && !description) {
@@ -155,8 +162,7 @@ export function parseIncomeForm(
     !dateResult.valid ||
     !amountResult.valid ||
     errors.tipoDeRegistro ||
-    errors.category ||
-    errors.origin ||
+    errors.categoryId ||
     errors.description ||
     errors.persona ||
     errors.loanId ||
@@ -174,8 +180,6 @@ export function parseIncomeForm(
         tipoDeRegistro: 'recovery',
         loanId,
         amount: amountResult.amount,
-        category: values.category,
-        origin: values.origin,
         date: dateResult.date,
         description: description || undefined,
         observation,
@@ -190,8 +194,6 @@ export function parseIncomeForm(
         tipoDeRegistro: 'borrowed',
         person: persona,
         amount: amountResult.amount,
-        category: values.category,
-        origin: values.origin,
         date: dateResult.date,
         description: description || undefined,
         observation,
@@ -203,27 +205,10 @@ export function parseIncomeForm(
     errors,
     payload: {
       amount: amountResult.amount,
-      category: values.category,
-      origin: values.origin,
+      categoryId: categoryId as number,
       date: dateResult.date,
       description,
       observation,
     },
   };
-}
-
-export function getIncomeCategoryLabel(category: IncomeCategory): string {
-  if (category === 'salary') {
-    return 'Salario';
-  }
-
-  if (category === 'family_contribution') {
-    return 'Aporte familiar';
-  }
-
-  return 'Otros ingresos';
-}
-
-export function getIncomeOriginLabel(origin: IncomeOrigin): string {
-  return origin === 'own' ? 'Propio' : 'Aportes familiares';
 }

@@ -28,44 +28,43 @@ describe('gasto real del hogar', () => {
     expect(getHouseholdComparisonCategory(undefined)).toBeNull();
   });
 
-  it('cuenta una sola vez los gastos del hogar de las categorías aplicables', () => {
+  it('cuenta una sola vez los gastos del hogar usando el grupo de comparación guardado', () => {
     const summary = summarizeHouseholdRealSpending([
       {
         amount: 500000,
         classification: 'household',
-        categoryName: 'Alimentación',
+        comparisonGroup: 'Alimentación',
       },
       {
         amount: 200000,
         classification: 'household',
-        categoryName: 'Servicios',
+        comparisonGroup: 'Servicios',
       },
       {
         amount: 150000,
         classification: 'household',
-        categoryName: 'Salud',
+        comparisonGroup: 'Salud',
       },
       {
         amount: 100000,
         classification: 'household',
-        categoryName: 'Otros',
+        comparisonGroup: 'Otros',
       },
-      // Categoría fuera de la comparación aprobada.
+      // Categoría fuera de la comparación aprobada (Vivienda no tiene grupo).
       {
         amount: 700000,
         classification: 'household',
-        categoryName: 'Vivienda',
       },
-      // Gasto personal: no es gasto del hogar.
+      // Gasto personal: no es gasto del hogar aunque tenga grupo.
       {
         amount: 90000,
         classification: 'personal',
-        categoryName: 'Alimentación',
+        comparisonGroup: 'Alimentación',
       },
       // Histórico sin clasificar: no se suma automáticamente.
       {
         amount: 80000,
-        categoryName: 'Alimentación',
+        comparisonGroup: 'Alimentación',
       },
     ]);
 
@@ -79,12 +78,35 @@ describe('gasto real del hogar', () => {
     expect(summary.total).toBe(950000);
   });
 
+  it('no depende del nombre visible de la categoría', () => {
+    const summary = summarizeHouseholdRealSpending([
+      {
+        amount: 120000,
+        classification: 'household',
+        comparisonGroup: 'Alimentación',
+      },
+      {
+        amount: 30000,
+        classification: 'household',
+        comparisonGroup: 'Otros',
+      },
+    ]);
+
+    expect(summary.total).toBe(150000);
+    expect(
+      summary.categories.find((row) => row.category === 'Alimentación')?.total,
+    ).toBe(120000);
+    expect(
+      summary.categories.find((row) => row.category === 'Otros')?.total,
+    ).toBe(30000);
+  });
+
   it('incluye gastos del hogar aunque no haya datos de pagador (DF-01)', () => {
     const summary = summarizeHouseholdRealSpending([
       {
         amount: 400000,
         classification: 'household',
-        categoryName: 'Alimentación',
+        comparisonGroup: 'Alimentación',
       },
     ]);
 
