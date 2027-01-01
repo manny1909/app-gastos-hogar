@@ -5,9 +5,6 @@ import type { ExpenseWithCategory } from '@database/repositories/ExpenseReposito
 
 export function useExpensesList(month?: string) {
   const [expenses, setExpenses] = useState<ExpenseWithCategory[]>([]);
-  const [monthlyExpenses, setMonthlyExpenses] = useState<
-    ExpenseWithCategory[]
-  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -18,12 +15,10 @@ export function useExpensesList(month?: string) {
     setError(null);
 
     try {
-      const [items, monthItems] = await Promise.all([
-        ExpenseRepository.findAll(),
-        month ? ExpenseRepository.findByMonth(month) : Promise.resolve([]),
-      ]);
+      const items = month
+        ? await ExpenseRepository.findByMonth(month)
+        : [];
       setExpenses(items);
-      setMonthlyExpenses(monthItems);
     } catch (loadError) {
       setError(
         loadError instanceof Error
@@ -69,6 +64,5 @@ export function useExpensesList(month?: string) {
     expenses,
     loadExpenses,
     loading,
-    monthlyExpenses,
   };
 }

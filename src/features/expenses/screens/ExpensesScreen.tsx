@@ -56,7 +56,6 @@ export function ExpensesScreen({ navigation }: Props) {
     expenses,
     loadExpenses,
     loading,
-    monthlyExpenses,
   } = useExpensesList(month);
   const [expenseToDelete, setExpenseToDelete] =
     useState<ExpenseWithCategory | null>(null);
@@ -64,20 +63,13 @@ export function ExpensesScreen({ navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      const currentMonth = currentMonthKey();
-
-      if (currentMonth !== month) {
-        setMonth(currentMonth);
-        return;
-      }
-
       void loadExpenses();
-    }, [loadExpenses, month]),
+    }, [loadExpenses]),
   );
 
-  const total = monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const classificationTotals = summarizeByClassification(monthlyExpenses);
-  const categoryBreakdown = summarizeByCategory(monthlyExpenses);
+  const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const classificationTotals = summarizeByClassification(expenses);
+  const categoryBreakdown = summarizeByCategory(expenses);
   const showSummary = expenses.length > 0 || (!loading && !error);
   const monthOptions = Array.from({ length: 24 }, (_, index) =>
     shiftMonthKey(currentMonthKey(), -index),
@@ -155,8 +147,8 @@ export function ExpensesScreen({ navigation }: Props) {
                       variant="bodyMedium"
                       style={{ color: theme.colors.onPrimary }}
                     >
-                      {monthlyExpenses.length}{' '}
-                      {monthlyExpenses.length === 1 ? 'gasto' : 'gastos'} del mes
+                      {expenses.length}{' '}
+                      {expenses.length === 1 ? 'gasto' : 'gastos'} del mes
                     </Text>
                   </Card.Content>
                 </Card>
