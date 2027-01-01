@@ -12,6 +12,7 @@ export { IncomeRepository } from './IncomeRepository';
 export type {
   CreateIncomeInput,
   UpdateIncomeInput,
+  IncomeEditRecord,
   MonthlyIncomeSummary,
 } from './IncomeRepository';
 export { LoanRepository } from './LoanRepository';

@@ -214,14 +214,24 @@ export function LoanDetailScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Card mode="outlined" style={styles.infoCard}>
+        <Card
+          mode="outlined"
+          style={[styles.infoCard, { borderColor: theme.colors.outlineVariant }]}
+        >
           <Card.Content style={styles.cardContent}>
             <View style={styles.header}>
-              <Icon
-                source={isLent ? 'hand-coin-outline' : 'cash-refund'}
-                size={32}
-                color={theme.colors.primary}
-              />
+              <View
+                style={[
+                  styles.loanIcon,
+                  { backgroundColor: theme.colors.primaryContainer },
+                ]}
+              >
+                <Icon
+                  source={isLent ? 'hand-coin-outline' : 'cash-refund'}
+                  size={28}
+                  color={theme.colors.primary}
+                />
+              </View>
               <View style={styles.headerText}>
                 <Text variant="titleLarge">{loan.person}</Text>
                 <Text
@@ -313,7 +323,13 @@ export function LoanDetailScreen({ navigation, route }: Props) {
         )}
 
         {loan.active ? (
-          <Card mode="outlined" style={styles.paymentCard}>
+          <Card
+            mode="outlined"
+            style={[
+              styles.paymentCard,
+              { borderColor: theme.colors.outlineVariant },
+            ]}
+          >
             <Card.Content style={styles.cardContent}>
               <Text variant="titleMedium">{paymentTitle}</Text>
               <Text
@@ -398,7 +414,13 @@ export function LoanDetailScreen({ navigation, route }: Props) {
             </Card.Content>
           </Card>
         ) : (
-          <Card mode="outlined" style={styles.finishedCard}>
+          <Card
+            mode="outlined"
+            style={[
+              styles.finishedCard,
+              { borderColor: theme.colors.outlineVariant },
+            ]}
+          >
             <Card.Content style={styles.cardContent}>
               <Text variant="bodyMedium">
                 Este préstamo está finalizado. No se pueden registrar más pagos.
@@ -572,7 +594,13 @@ function PaymentCard({
   const isRecovery = payment.type === 'recovery';
 
   return (
-    <Card mode="outlined" style={styles.paymentItemCard}>
+    <Card
+      mode="outlined"
+      style={[
+        styles.paymentItemCard,
+        { borderColor: theme.colors.outlineVariant },
+      ]}
+    >
       <Card.Content style={styles.cardContent}>
         <View style={styles.header}>
           <Icon
@@ -637,22 +665,32 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   infoCard: {
-    borderRadius: 12,
+    borderRadius: 16,
   },
   cardContent: {
     gap: 12,
   },
   header: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
+  },
+  loanIcon: {
+    alignItems: 'center',
+    borderRadius: 26,
+    height: 52,
+    justifyContent: 'center',
+    width: 52,
   },
   headerText: {
     flex: 1,
     gap: 2,
+    minWidth: 0,
   },
   amounts: {
     gap: 4,
+    minWidth: 0,
   },
   balance: {
     fontWeight: '700',
@@ -661,6 +699,7 @@ const styles = StyleSheet.create({
   status: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   sectionTitle: {
@@ -671,16 +710,18 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   paymentCard: {
-    borderRadius: 12,
+    borderRadius: 16,
   },
   paymentItemCard: {
-    borderRadius: 12,
+    borderRadius: 16,
   },
   finishedCard: {
-    borderRadius: 12,
+    borderRadius: 16,
   },
   paymentAmount: {
+    flexShrink: 1,
     fontWeight: '700',
+    maxWidth: '100%',
   },
   classificationGroup: {
     gap: 4,
@@ -690,6 +731,7 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 4,
+    width: '100%',
   },
   touchTarget: {
     minHeight: 48,

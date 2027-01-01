@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ActivityIndicator, Card, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Card, Icon, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
@@ -15,6 +15,7 @@ import { useMonthDetail } from '@features/expenses/hooks';
 import {
   formatCurrency,
   formatMonthName,
+  getCategoryIconName,
   getExpenseClassificationLabel,
   summarizeByCategory,
   summarizeByClassification,
@@ -55,18 +56,29 @@ export function MonthDetailScreen({ route }: Props) {
             </Text>
 
             {showSummary ? (
-              <Card mode="outlined" style={styles.summaryCard}>
+              <Card
+                mode="contained"
+                style={[
+                  styles.summaryCard,
+                  { backgroundColor: theme.colors.primary },
+                ]}
+              >
                 <Card.Content style={styles.summaryContent}>
                   <Text
                     variant="labelLarge"
-                    style={{ color: theme.colors.onSurfaceVariant }}
+                    style={{ color: theme.colors.onPrimary }}
                   >
                     Total del mes
                   </Text>
-                  <Text variant="headlineSmall">{formatCurrency(total)}</Text>
+                  <Text
+                    variant="headlineSmall"
+                    style={[styles.summaryTotal, { color: theme.colors.onPrimary }]}
+                  >
+                    {formatCurrency(total)}
+                  </Text>
                   <Text
                     variant="bodyMedium"
-                    style={{ color: theme.colors.onSurfaceVariant }}
+                    style={{ color: theme.colors.onPrimary }}
                   >
                     {expenses.length}{' '}
                     {expenses.length === 1 ? 'gasto' : 'gastos'}
@@ -92,9 +104,30 @@ export function MonthDetailScreen({ route }: Props) {
           </View>
         }
         renderItem={({ item }) => (
-          <Card mode="outlined" style={styles.expenseCard}>
+          <Card
+            mode="outlined"
+            style={[
+              styles.expenseCard,
+              { borderColor: theme.colors.outlineVariant },
+            ]}
+          >
             <Card.Content style={styles.expenseContent}>
               <View style={styles.expenseHeader}>
+                <View
+                  style={[
+                    styles.expenseIcon,
+                    { backgroundColor: theme.colors.primaryContainer },
+                  ]}
+                >
+                  <Icon
+                    source={getCategoryIconName(
+                      item.categoryName,
+                      'receipt-text-outline',
+                    )}
+                    size={22}
+                    color={theme.colors.primary}
+                  />
+                </View>
                 <View style={styles.expenseText}>
                   <Text variant="titleMedium">{item.description}</Text>
                   <Text
@@ -110,7 +143,9 @@ export function MonthDetailScreen({ route }: Props) {
                     Clasificación: {getExpenseClassificationLabel(item.classification)}
                   </Text>
                 </View>
-                <Text variant="titleMedium">{formatCurrency(item.amount)}</Text>
+                <Text variant="titleSmall" style={styles.amount}>
+                  {formatCurrency(item.amount)}
+                </Text>
               </View>
             </Card.Content>
           </Card>
@@ -147,29 +182,49 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
+    flexShrink: 1,
     fontWeight: '700',
+    minWidth: 0,
   },
   summaryCard: {
-    borderRadius: 8,
+    borderRadius: 16,
   },
   summaryContent: {
     gap: 6,
   },
+  summaryTotal: {
+    fontWeight: '700',
+  },
   expenseCard: {
-    borderRadius: 8,
+    borderRadius: 16,
   },
   expenseContent: {
-    paddingBottom: 8,
+    paddingBottom: 4,
   },
   expenseHeader: {
     alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     justifyContent: 'space-between',
+  },
+  expenseIcon: {
+    alignItems: 'center',
+    borderRadius: 22,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
   },
   expenseText: {
     flex: 1,
     gap: 2,
+    minWidth: 0,
+  },
+  amount: {
+    flexShrink: 1,
+    fontWeight: '700',
+    maxWidth: '100%',
+    textAlign: 'right',
   },
   loadingState: {
     alignItems: 'center',

@@ -5,17 +5,17 @@ import { useTheme } from 'react-native-paper';
 
 import {
   ExpensesScreen,
-  HistoryScreen,
   MoreScreen,
   SummaryScreen,
 } from '@features/expenses';
+import { HistoryScreen } from '@features/history';
 import { IncomesScreen } from '@features/incomes';
 import type { MainTabParamList } from './AppNavigator';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const tabIcons = {
-  Home: 'home-outline',
+  Home: 'receipt-text-outline',
   History: 'calendar-month-outline',
   Summary: 'chart-donut',
   More: 'dots-horizontal-circle-outline',
@@ -49,14 +49,14 @@ export function MainTabs() {
         },
         tabBarLabelStyle: {
           fontSize: 12,
-          fontWeight: '500',
+          fontWeight: '600',
         },
       })}
     >
       <Tab.Screen
         name="Home"
         component={ExpensesScreen}
-        options={{ tabBarLabel: 'Inicio' }}
+        options={{ tabBarLabel: 'Gastos' }}
       />
       <Tab.Screen
         name="Incomes"

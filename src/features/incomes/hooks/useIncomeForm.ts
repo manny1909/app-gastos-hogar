@@ -4,11 +4,12 @@ import {
   CategoryRepository,
   IncomeRepository,
   LoanRepository,
+  type IncomeEditRecord,
 } from '@database/repositories';
 import type { Category } from '@features/expenses/types';
+import { validateCategoryForIncome } from '@features/expenses/utils/categoryRules';
 import type { Loan } from '@features/loans/types';
 import { createOperationKey } from '@features/loans/utils';
-import type { Income } from '@features/incomes/types';
 import {
   parseIncomeForm,
   type IncomeFieldErrors,
@@ -32,37 +33,29 @@ function createEmptyValues(): IncomeFormValues {
 }
 
 function getDefaultIncomeCategoryId(categories: readonly Category[]): string {
-  const active = categories.filter((category) => category.active);
+  const selectable = categories.filter(
+    (category) =>
+      validateCategoryForIncome(category, { allowLoanFlow: true }).valid,
+  );
   const preferred =
-    active.find((category) => category.systemKey === 'income_other') ??
-    active[0];
+    selectable.find((category) => category.systemKey === 'income_other') ??
+    selectable.find((category) => category.nature === 'income');
 
   return preferred ? String(preferred.id) : '';
 }
 
 function resolveIncomeCategoryId(
-  income: Income,
+  income: IncomeEditRecord,
   categories: readonly Category[],
 ): string {
-  if (income.categoryId != null) {
+  if (
+    income.categoryId != null &&
+    categories.some((category) => category.id === income.categoryId)
+  ) {
     return String(income.categoryId);
   }
 
-  const behavior =
-    income.behavior ??
-    (income.category === 'salary'
-      ? 'base'
-      : income.category === 'family_contribution'
-        ? 'family_contribution'
-        : 'additional');
-
-  const matching = categories.find(
-    (category) =>
-      category.incomeOrigin === income.origin &&
-      category.behavior === behavior,
-  );
-
-  return matching ? String(matching.id) : '';
+  return '';
 }
 
 export function useIncomeForm(incomeId?: number) {
@@ -75,7 +68,7 @@ export function useIncomeForm(incomeId?: number) {
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<IncomeFieldErrors>({});
-  const [income, setIncome] = useState<Income | null>(null);
+  const [income, setIncome] = useState<IncomeEditRecord | null>(null);
   const busyRef = useRef(false);
   const operationKeyRef = useRef<string | null>(null);
 
@@ -97,7 +90,7 @@ export function useIncomeForm(incomeId?: number) {
               ? LoanRepository.findActiveByDirection('lent')
               : Promise.resolve<Loan[]>([]),
             isEditing && incomeId != null
-              ? IncomeRepository.findById(incomeId)
+              ? IncomeRepository.findByIdForEdit(incomeId)
               : Promise.resolve(null),
           ]);
 
@@ -105,10 +98,7 @@ export function useIncomeForm(incomeId?: number) {
           return;
         }
 
-        const incomeCategories = categoriesResult.filter(
-          (category) => category.nature === 'income',
-        );
-        setCategories(incomeCategories);
+        setCategories(categoriesResult);
         setLoanOptions(loansResult);
 
         if (isEditing && incomeId != null) {
@@ -118,13 +108,14 @@ export function useIncomeForm(incomeId?: number) {
             return;
           }
 
+          const resolvedCategoryId = resolveIncomeCategoryId(
+            incomeResult,
+            categoriesResult,
+          );
           setIncome(incomeResult);
           setValues({
             amount: String(incomeResult.amount),
-            categoryId: resolveIncomeCategoryId(
-              incomeResult,
-              incomeCategories,
-            ),
+            categoryId: resolvedCategoryId,
             date: incomeResult.date,
             description: incomeResult.description,
             observation: incomeResult.observation ?? '',
@@ -132,11 +123,18 @@ export function useIncomeForm(incomeId?: number) {
             persona: '',
             loanId: '',
           });
+
+          if (incomeResult.categoryId != null && !resolvedCategoryId) {
+            setFieldErrors({
+              categoryId:
+                'La categoría guardada no es válida. Selecciona una categoría de ingreso válida.',
+            });
+          }
         } else {
           setIncome(null);
           setValues({
             ...createEmptyValues(),
-            categoryId: getDefaultIncomeCategoryId(incomeCategories),
+            categoryId: getDefaultIncomeCategoryId(categoriesResult),
           });
         }
       } catch (loadError) {

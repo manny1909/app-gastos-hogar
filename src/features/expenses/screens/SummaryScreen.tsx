@@ -144,7 +144,15 @@ export function SummaryScreen({ navigation }: Props) {
           >
             Resumen
           </Text>
-          <View style={styles.monthSelector}>
+          <View
+            style={[
+              styles.monthSelector,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
+          >
             <IconButton
               accessibilityLabel="Mes anterior"
               accessibilityHint="Muestra el resumen del mes anterior"
@@ -153,7 +161,7 @@ export function SummaryScreen({ navigation }: Props) {
               onPress={() => goToMonth(-1)}
             />
             <Text
-              accessibilityRole="header"
+              accessibilityLabel={`Mes seleccionado: ${formatMonthName(month)}`}
               variant="titleMedium"
               style={styles.monthName}
             >
@@ -230,7 +238,10 @@ export function SummaryScreen({ navigation }: Props) {
               mode="outlined"
               style={[
                 styles.incomeCard,
-                { backgroundColor: theme.colors.primaryContainer },
+                {
+                  backgroundColor: theme.colors.primaryContainer,
+                  borderColor: theme.colors.outlineVariant,
+                },
               ]}
             >
               <Card.Content style={styles.incomeContent}>
@@ -297,7 +308,13 @@ export function SummaryScreen({ navigation }: Props) {
               </Text>
             </View>
 
-            <Card mode="outlined" style={styles.specialCard}>
+            <Card
+              mode="outlined"
+              style={[
+                styles.specialCard,
+                { borderColor: theme.colors.outlineVariant },
+              ]}
+            >
               <Card.Content style={styles.specialContent}>
                 <Text variant="titleMedium">Saldos acumulados</Text>
                 <SummaryLine label="Ahorro" value={savingsBalance} />
@@ -320,7 +337,13 @@ export function SummaryScreen({ navigation }: Props) {
               </Card.Content>
             </Card>
 
-            <Card mode="outlined" style={styles.specialCard}>
+            <Card
+              mode="outlined"
+              style={[
+                styles.specialCard,
+                { borderColor: theme.colors.outlineVariant },
+              ]}
+            >
               <Card.Content style={styles.specialContent}>
                 <Text variant="titleMedium">
                   Operaciones especiales del mes
@@ -396,8 +419,12 @@ export function SummaryScreen({ navigation }: Props) {
 function SummaryLine({ label, value }: { label: string; value: number }) {
   return (
     <View style={styles.summaryLine}>
-      <Text variant="bodyMedium">{label}</Text>
-      <Text variant="bodyMedium">{formatCurrency(value)}</Text>
+      <Text variant="bodyMedium" style={styles.summaryLabel}>
+        {label}
+      </Text>
+      <Text variant="bodyMedium" style={styles.summaryValue}>
+        {formatCurrency(value)}
+      </Text>
     </View>
   );
 }
@@ -405,8 +432,12 @@ function SummaryLine({ label, value }: { label: string; value: number }) {
 function CountLine({ label, value }: { label: string; value: number }) {
   return (
     <View style={styles.summaryLine}>
-      <Text variant="bodyMedium">{label}</Text>
-      <Text variant="bodyMedium">{value}</Text>
+      <Text variant="bodyMedium" style={styles.summaryLabel}>
+        {label}
+      </Text>
+      <Text variant="bodyMedium" style={styles.summaryValue}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -425,7 +456,10 @@ function FlowCard({
   const theme = useTheme();
 
   return (
-    <Card mode="outlined" style={styles.flowCard}>
+    <Card
+      mode="outlined"
+      style={[styles.flowCard, { borderColor: theme.colors.outlineVariant }]}
+    >
       <Card.Content style={styles.flowContent}>
         <Text variant="titleSmall">{title}</Text>
         <Text
@@ -467,12 +501,18 @@ const styles = StyleSheet.create({
   },
   monthSelector: {
     alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'center',
+    minHeight: 56,
+    paddingHorizontal: 4,
   },
   monthName: {
     flex: 1,
-    minWidth: 160,
+    flexShrink: 1,
+    fontWeight: '700',
+    minWidth: 0,
     textAlign: 'center',
   },
   actionTarget: {
@@ -504,9 +544,20 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   summaryLine: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
     justifyContent: 'space-between',
+  },
+  summaryLabel: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  summaryValue: {
+    flexShrink: 1,
+    maxWidth: '100%',
+    textAlign: 'right',
   },
   flowSection: {
     gap: 12,

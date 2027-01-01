@@ -12,7 +12,10 @@ export function ClassificationTotalsCard({ totals }: Props) {
   const theme = useTheme();
 
   return (
-    <Card mode="outlined" style={styles.card}>
+    <Card
+      mode="outlined"
+      style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
+    >
       <Card.Content style={styles.content}>
         <Text variant="titleMedium">Totales por clasificación</Text>
         <TotalRow label="Personal" value={totals.personal} />
@@ -29,8 +32,12 @@ export function ClassificationTotalsCard({ totals }: Props) {
 function TotalRow({ label, value }: { label: string; value: number }) {
   return (
     <View style={styles.row}>
-      <Text variant="bodyMedium">{label}</Text>
-      <Text variant="bodyMedium">{formatCurrency(value)}</Text>
+      <Text variant="bodyMedium" style={styles.label}>
+        {label}
+      </Text>
+      <Text variant="bodyMedium" style={styles.value}>
+        {formatCurrency(value)}
+      </Text>
     </View>
   );
 }
@@ -43,8 +50,19 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   row: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
     justifyContent: 'space-between',
+  },
+  label: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  value: {
+    flexShrink: 1,
+    maxWidth: '100%',
+    textAlign: 'right',
   },
 });

@@ -1,6 +1,7 @@
 import type * as SQLite from 'expo-sqlite';
 
 import { getDatabase } from '@database/sqlite';
+import { validateSpecialLoanCategory } from '@features/expenses/utils/categoryRules';
 import type {
   CreateBorrowedLoanInput,
   CreateLentLoanInput,
@@ -230,7 +231,14 @@ async function loadSpecialCategory(
     [systemKey],
   );
 
-  if (!category || category.nature !== 'special') {
+  const validation = validateSpecialLoanCategory(
+    category
+      ? { nature: category.nature, behavior: category.behavior }
+      : null,
+    systemKey,
+  );
+
+  if (!category || !validation.valid) {
     throw new Error(
       'No se encontró la categoría especial de préstamo. Vuelve a abrir la aplicación.',
     );
@@ -285,16 +293,15 @@ export const LoanRepository = {
 
       const expenseResult = await txn.runAsync(
         `INSERT INTO expenses (
-          date, description, amount, category_id, classification,
-          comparison_group, created_at, updated_at
+          date, description, amount, category_id, comparison_group,
+          created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, NULL, ?, ?);`,
+        VALUES (?, ?, ?, ?, NULL, ?, ?);`,
         [
           validation.date,
           expenseDescription,
           input.amount,
           category.id,
-          input.classification,
           now,
           now,
         ],
@@ -357,22 +364,18 @@ export const LoanRepository = {
       const incomeDescription =
         validation.description ?? `Préstamo recibido de ${validation.person}`;
       const category = await loadSpecialCategory(txn, 'loan_borrowed');
-      const origin =
-        category.income_origin === 'family' ? 'family' : 'own';
       const behavior = category.behavior ?? 'loan_borrowed';
 
       const incomeResult = await txn.runAsync(
         `INSERT INTO incomes (
-          date, description, amount, category, origin, category_id, behavior,
+          date, description, amount, category_id, behavior,
           observation, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           validation.date,
           incomeDescription,
           input.amount,
-          'other',
-          origin,
           category.id,
           behavior,
           null,
@@ -467,22 +470,18 @@ export const LoanRepository = {
         `Recuperación de préstamo de ${loanRow.person}`;
 
       const category = await loadSpecialCategory(txn, 'loan_recovery');
-      const origin =
-        category.income_origin === 'family' ? 'family' : 'own';
       const behavior = category.behavior ?? 'loan_recovery';
 
       const incomeResult = await txn.runAsync(
         `INSERT INTO incomes (
-          date, description, amount, category, origin, category_id, behavior,
+          date, description, amount, category_id, behavior,
           observation, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           validation.date,
           description,
           input.amount,
-          'other',
-          origin,
           category.id,
           behavior,
           input.observation?.trim() || null,
@@ -580,16 +579,15 @@ export const LoanRepository = {
       const category = await loadSpecialCategory(txn, 'loan_repayment');
       const expenseResult = await txn.runAsync(
         `INSERT INTO expenses (
-          date, description, amount, category_id, classification,
-          comparison_group, created_at, updated_at
+          date, description, amount, category_id, comparison_group,
+          created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, NULL, ?, ?);`,
+        VALUES (?, ?, ?, ?, NULL, ?, ?);`,
         [
           validation.date,
           description,
           input.amount,
           category.id,
-          input.classification,
           now,
           now,
         ],

@@ -1,8 +1,6 @@
 import { getDatabase } from '@database/sqlite';
 import {
   CATEGORY_NATURES,
-  HOUSEHOLD_COMPARISON_GROUPS,
-  INCOME_BEHAVIORS,
   type Category,
   type CategoryBehavior,
   type CategoryIncomeOrigin,
@@ -10,6 +8,7 @@ import {
   type ExpenseClassification,
   type HouseholdComparisonGroup,
 } from '@features/expenses/types';
+import { validateCategoryConfiguration } from '@features/expenses/utils/categoryRules';
 
 type CategoryRow = {
   id: number;
@@ -288,26 +287,20 @@ function validateCategoryInput(
   const active = input.active !== false;
 
   if (input.nature === 'expense') {
-    if (
-      input.classification !== 'personal' &&
-      input.classification !== 'household'
-    ) {
-      throw new Error(
-        'Selecciona si la categoría de gasto es Personal o Del hogar.',
-      );
-    }
+    const validation = validateCategoryConfiguration({
+      nature: 'expense',
+      classification: input.classification ?? null,
+      comparisonGroup: input.comparisonGroup ?? null,
+    });
 
-    if (
-      input.comparisonGroup != null &&
-      !HOUSEHOLD_COMPARISON_GROUPS.includes(input.comparisonGroup)
-    ) {
-      throw new Error('Selecciona un grupo de comparación válido.');
+    if (!validation.valid) {
+      throw new Error(validation.error);
     }
 
     return {
       name,
       nature: 'expense',
-      classification: input.classification,
+      classification: input.classification as ExpenseClassification,
       incomeOrigin: null,
       behavior: null,
       comparisonGroup: input.comparisonGroup ?? null,
@@ -315,39 +308,22 @@ function validateCategoryInput(
     };
   }
 
-  if (input.incomeOrigin !== 'own' && input.incomeOrigin !== 'family') {
-    throw new Error('Selecciona si el ingreso es propio o familiar.');
-  }
+  const validation = validateCategoryConfiguration({
+    nature: 'income',
+    incomeOrigin: input.incomeOrigin ?? null,
+    behavior: input.behavior ?? null,
+  });
 
-  if (
-    !input.behavior ||
-    !INCOME_BEHAVIORS.includes(
-      input.behavior as (typeof INCOME_BEHAVIORS)[number],
-    )
-  ) {
-    throw new Error(
-      'Selecciona cómo se cuenta este ingreso: base, adicional o aporte familiar.',
-    );
-  }
-
-  if (input.incomeOrigin === 'own' && input.behavior === 'family_contribution') {
-    throw new Error(
-      'Un ingreso propio no puede ser un aporte familiar. Cambia el origen o el comportamiento.',
-    );
-  }
-
-  if (input.incomeOrigin === 'family' && input.behavior === 'base') {
-    throw new Error(
-      'Un aporte familiar no puede ser un ingreso base. Selecciona aporte familiar o adicional.',
-    );
+  if (!validation.valid) {
+    throw new Error(validation.error);
   }
 
   return {
     name,
     nature: 'income',
     classification: null,
-    incomeOrigin: input.incomeOrigin,
-    behavior: input.behavior,
+    incomeOrigin: input.incomeOrigin as CategoryIncomeOrigin,
+    behavior: input.behavior as CategoryBehavior,
     comparisonGroup: null,
     active,
   };

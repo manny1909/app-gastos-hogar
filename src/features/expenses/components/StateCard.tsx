@@ -32,7 +32,10 @@ export function StateCard({
   const iconColor = isError ? theme.colors.error : theme.colors.primary;
 
   return (
-    <Card mode="outlined" style={styles.card}>
+    <Card
+      mode="outlined"
+      style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
+    >
       <Card.Content style={styles.content}>
         <View style={[styles.iconBadge, { backgroundColor: badgeColor }]}>
           <Icon source={icon} size={30} color={iconColor} />
@@ -63,7 +66,7 @@ export function StateCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 8,
+    borderRadius: 16,
   },
   content: {
     alignItems: 'center',
@@ -86,5 +89,6 @@ const styles = StyleSheet.create({
   },
   action: {
     marginTop: 4,
+    maxWidth: '100%',
   },
 });

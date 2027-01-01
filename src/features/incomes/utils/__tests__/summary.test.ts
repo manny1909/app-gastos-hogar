@@ -159,6 +159,51 @@ describe('income summary', () => {
     expect(flows.familyResult).toBe(summary.total - 800000);
   });
 
+  it('separa Salario, aporte familiar, aporte familiar adicional y propio adicional', () => {
+    const summary = summarizeIncomes([
+      makeIncome({
+        id: 1,
+        amount: 2000000,
+        category: 'salary',
+        origin: 'own',
+        behavior: 'base',
+      }),
+      makeIncome({
+        id: 2,
+        amount: 500000,
+        category: 'family_contribution',
+        origin: 'family',
+        behavior: 'family_contribution',
+      }),
+      makeIncome({
+        id: 3,
+        amount: 150000,
+        category: 'other',
+        origin: 'family',
+        behavior: 'additional',
+      }),
+      makeIncome({
+        id: 4,
+        amount: 250000,
+        category: 'other',
+        origin: 'own',
+        behavior: 'additional',
+      }),
+    ]);
+
+    expect(summary).toEqual({
+      count: 4,
+      total: 2900000,
+      ownIncome: 2250000,
+      ownBaseIncome: 2000000,
+      additionalIncome: 250000,
+      familyContribution: 650000,
+    });
+
+    const flows = calculateMonthlyFlows(summary, 1000000);
+    expect(flows).toEqual({ ownResult: 1250000, familyResult: 1900000 });
+  });
+
   it('usa etiquetas claras para categorías y orígenes', () => {
     expect(getIncomeCategoryLabel('salary')).toBe('Salario');
     expect(getIncomeCategoryLabel('family_contribution')).toBe('Aporte familiar');

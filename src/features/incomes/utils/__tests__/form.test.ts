@@ -95,8 +95,15 @@ describe('income form parsing', () => {
 
     expect(wrongNature.payload).toBeNull();
     expect(wrongNature.errors.categoryId).toBe(
-      'Selecciona una categoría de ingreso.',
+      'La categoría seleccionada no es de ingreso. Elige una categoría de ingreso.',
     );
+
+    const missing = parseIncomeForm(values(), undefined, false, {
+      categories: [],
+    });
+
+    expect(missing.payload).toBeNull();
+    expect(missing.errors.categoryId).toContain('ya no existe');
 
     const valid = parseIncomeForm(values(), undefined, false, {
       categories: [incomeCategory],
@@ -114,7 +121,7 @@ describe('income form parsing', () => {
 
     expect(inactiveOnCreate.payload).toBeNull();
     expect(inactiveOnCreate.errors.categoryId).toBe(
-      'La categoría seleccionada no está disponible.',
+      'La categoría seleccionada está inactiva. Actívala en Categorías o elige otra.',
     );
 
     const inactiveOnEdit = parseIncomeForm(
@@ -124,8 +131,163 @@ describe('income form parsing', () => {
       { categories: [{ ...incomeCategory, active: false }] },
     );
 
-    expect(inactiveOnEdit.errors).toEqual({});
-    expect(inactiveOnEdit.payload).toMatchObject({ categoryId: 1 });
+    expect(inactiveOnEdit.payload).toBeNull();
+    expect(inactiveOnEdit.errors.categoryId).toBe(
+      'La categoría seleccionada está inactiva. Actívala en Categorías o elige otra.',
+    );
+  });
+
+  it('rechaza una categoría de ingreso con configuración inválida', () => {
+    const invalidCombination = parseIncomeForm(values(), undefined, false, {
+      categories: [
+        {
+          ...incomeCategory,
+          incomeOrigin: 'own',
+          behavior: 'family_contribution',
+        },
+      ],
+    });
+
+    expect(invalidCombination.payload).toBeNull();
+    expect(invalidCombination.errors.categoryId).toContain(
+      'comportamiento no válido',
+    );
+
+    const missingOrigin = parseIncomeForm(values(), undefined, false, {
+      categories: [
+        {
+          ...incomeCategory,
+          incomeOrigin: undefined,
+        },
+      ],
+    });
+
+    expect(missingOrigin.payload).toBeNull();
+    expect(missingOrigin.errors.categoryId).toContain('origen válido');
+
+    const wrongLoanFlow = parseIncomeForm(
+      values({ categoryId: '2' }),
+      undefined,
+      false,
+      {
+        categories: [
+          {
+            id: 2,
+            name: 'Préstamo realizado',
+            nature: 'special',
+            behavior: 'loan_lent',
+            isSystem: true,
+            active: true,
+          },
+        ],
+      },
+    );
+
+    expect(wrongLoanFlow.payload).toBeNull();
+    expect(wrongLoanFlow.errors.categoryId).toContain('préstamo realizado');
+  });
+
+  it('acepta la categoría Préstamo recibido y genera el payload de préstamo', () => {
+    const loanBorrowed: Category = {
+      id: 2,
+      name: 'Préstamo recibido',
+      nature: 'special',
+      incomeOrigin: 'own',
+      behavior: 'loan_borrowed',
+      isSystem: true,
+      active: true,
+    };
+    const result = parseIncomeForm(
+      values({
+        categoryId: '2',
+        description: '   ',
+        persona: '  Ana  ',
+      }),
+      undefined,
+      false,
+      { categories: [incomeCategory, loanBorrowed] },
+    );
+
+    expect(result.errors).toEqual({});
+    expect(result.payload).toEqual({
+      tipoDeRegistro: 'borrowed',
+      person: 'Ana',
+      amount: 150000,
+      date: '2026-12-15',
+      description: undefined,
+      observation: undefined,
+    });
+  });
+
+  it('acepta la categoría Recuperación de préstamo y valida el saldo', () => {
+    const loanRecovery: Category = {
+      id: 3,
+      name: 'Recuperación de préstamo',
+      nature: 'special',
+      incomeOrigin: 'own',
+      behavior: 'loan_recovery',
+      isSystem: true,
+      active: true,
+    };
+    const base = values({
+      categoryId: '3',
+      loanId: '7',
+      description: '',
+    });
+    const categories = [incomeCategory, loanRecovery];
+
+    expect(
+      parseIncomeForm(base, undefined, false, {
+        categories,
+        loanBalance: 150000,
+      }).payload,
+    ).toEqual({
+      tipoDeRegistro: 'recovery',
+      loanId: 7,
+      amount: 150000,
+      date: '2026-12-15',
+      description: undefined,
+      observation: undefined,
+    });
+
+    const missingLoan = parseIncomeForm(
+      values({ categoryId: '3', loanId: '' }),
+      undefined,
+      false,
+      { categories },
+    );
+
+    expect(missingLoan.payload).toBeNull();
+    expect(missingLoan.errors.loanId).toContain('préstamo');
+
+    const excessive = parseIncomeForm(base, undefined, false, {
+      categories,
+      loanBalance: 100000,
+    });
+
+    expect(excessive.payload).toBeNull();
+    expect(excessive.errors.amount).toContain('superior');
+  });
+
+  it('bloquea convertir un ingreso existente en un movimiento de préstamo', () => {
+    const loanBorrowed: Category = {
+      id: 2,
+      name: 'Préstamo recibido',
+      nature: 'special',
+      incomeOrigin: 'own',
+      behavior: 'loan_borrowed',
+      isSystem: true,
+      active: true,
+    };
+    const result = parseIncomeForm(
+      values({ categoryId: '2', persona: 'Ana' }),
+      undefined,
+      true,
+      { categories: [incomeCategory, loanBorrowed] },
+    );
+
+    expect(result.payload).toBeNull();
+    expect(result.errors.categoryId).toContain('Préstamos');
   });
 
   it('valida un préstamo recibido con persona y descripción opcional', () => {

@@ -16,13 +16,14 @@ import {
   Text,
   useTheme,
 } from 'react-native-paper';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type {
   MainTabParamList,
   RootStackParamList,
 } from '@app/navigation/AppNavigator';
 import type { ExpenseWithCategory } from '@database/repositories/ExpenseRepository';
+import { OutlinedSelectorButton } from '@shared/components/OutlinedSelectorButton';
 import {
   CategoryBreakdownCard,
   ClassificationTotalsCard,
@@ -32,11 +33,12 @@ import { useExpensesList } from '@features/expenses/hooks';
 import {
   currentMonthKey,
   formatCurrency,
-  getExpenseClassificationLabel,
   formatMonthName,
-  summarizeByClassification,
+  getCategoryIconName,
+  getExpenseClassificationLabel,
   shiftMonthKey,
   summarizeByCategory,
+  summarizeByClassification,
 } from '@features/expenses/utils';
 
 type Props = CompositeScreenProps<
@@ -46,7 +48,6 @@ type Props = CompositeScreenProps<
 
 export function ExpensesScreen({ navigation }: Props) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const [month, setMonth] = useState(currentMonthKey);
   const {
     deletingId,
@@ -84,6 +85,7 @@ export function ExpensesScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView
+      edges={['top', 'left', 'right']}
       style={[styles.safeArea, { backgroundColor: theme.colors.background }]}
     >
       <FlatList
@@ -93,7 +95,11 @@ export function ExpensesScreen({ navigation }: Props) {
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={styles.titleRow}>
-              <Icon source="home" size={26} color={theme.colors.primary} />
+              <Icon
+                source="receipt-text-outline"
+                size={26}
+                color={theme.colors.primary}
+              />
               <Text testID="lbl-titulo" variant="titleLarge" style={styles.title}>
                 Gastos Hogar
               </Text>
@@ -105,14 +111,12 @@ export function ExpensesScreen({ navigation }: Props) {
                   visible={monthMenuVisible}
                   onDismiss={() => setMonthMenuVisible(false)}
                   anchor={
-                    <Button
-                      mode="outlined"
+                    <OutlinedSelectorButton
                       icon="calendar-month-outline"
+                      label={formatMonthName(month)}
                       onPress={() => setMonthMenuVisible(true)}
                       accessibilityLabel={`Mes seleccionado: ${formatMonthName(month)}`}
-                    >
-                      {formatMonthName(month)}
-                    </Button>
+                    />
                   }
                 >
                   {monthOptions.map((option) => (
@@ -178,9 +182,30 @@ export function ExpensesScreen({ navigation }: Props) {
           </View>
         }
         renderItem={({ item }) => (
-          <Card mode="outlined" style={styles.expenseCard}>
+          <Card
+            mode="outlined"
+            style={[
+              styles.expenseCard,
+              { borderColor: theme.colors.outlineVariant },
+            ]}
+          >
             <Card.Content style={styles.expenseContent}>
               <View style={styles.expenseHeader}>
+                <View
+                  style={[
+                    styles.expenseIcon,
+                    { backgroundColor: theme.colors.primaryContainer },
+                  ]}
+                >
+                  <Icon
+                    source={getCategoryIconName(
+                      item.categoryName,
+                      'receipt-text-outline',
+                    )}
+                    size={22}
+                    color={theme.colors.primary}
+                  />
+                </View>
                 <View style={styles.expenseText}>
                   <Text variant="titleMedium">{item.description}</Text>
                   <Text
@@ -196,14 +221,19 @@ export function ExpensesScreen({ navigation }: Props) {
                     Clasificación: {getExpenseClassificationLabel(item.classification)}
                   </Text>
                 </View>
-                <Text variant="titleMedium">{formatCurrency(item.amount)}</Text>
+                <Text variant="titleSmall" style={styles.amount}>
+                  {formatCurrency(item.amount)}
+                </Text>
               </View>
             </Card.Content>
-            <Card.Actions>
+            <Card.Actions style={styles.cardActions}>
               <Button
                 testID="btn-editar"
+                accessibilityLabel={`Editar gasto: ${item.description}`}
                 icon="pencil-outline"
-                mode="outlined"
+                mode="text"
+                style={styles.actionButton}
+                contentStyle={styles.actionContent}
                 onPress={() =>
                   navigation.navigate('ExpenseForm', { expenseId: item.id })
                 }
@@ -212,11 +242,14 @@ export function ExpensesScreen({ navigation }: Props) {
               </Button>
               <Button
                 testID="btn-eliminar"
+                accessibilityLabel={`Eliminar gasto: ${item.description}`}
                 icon="trash-can-outline"
-                mode="outlined"
+                mode="text"
                 textColor={theme.colors.error}
                 loading={deletingId === item.id}
                 disabled={deletingId === item.id}
+                style={styles.actionButton}
+                contentStyle={styles.actionContent}
                 onPress={() => setExpenseToDelete(item)}
               >
                 Eliminar
@@ -242,9 +275,14 @@ export function ExpensesScreen({ navigation }: Props) {
 
       <FAB
         testID="fab-nuevo-gasto"
+        accessibilityLabel="Nuevo gasto"
         icon="plus"
-        label="Nuevo gasto"
-        style={[styles.fab, { bottom: 80 + insets.bottom }]}
+        size="medium"
+        color={theme.colors.onPrimary}
+        style={[
+          styles.fab,
+          { backgroundColor: theme.colors.primary },
+        ]}
         onPress={() => navigation.navigate('ExpenseForm')}
       />
 
@@ -297,7 +335,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 104,
+    paddingBottom: 112,
     gap: 14,
   },
   header: {
@@ -309,7 +347,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   title: {
+    flexShrink: 1,
     fontWeight: '700',
+    minWidth: 0,
   },
   summaryCard: {
     borderRadius: 16,
@@ -321,20 +361,50 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   expenseCard: {
-    borderRadius: 8,
+    borderRadius: 16,
   },
   expenseContent: {
-    paddingBottom: 8,
+    paddingBottom: 4,
   },
   expenseHeader: {
     alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     justifyContent: 'space-between',
+  },
+  expenseIcon: {
+    alignItems: 'center',
+    borderRadius: 22,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
   },
   expenseText: {
     flex: 1,
     gap: 2,
+    minWidth: 0,
+  },
+  amount: {
+    flexShrink: 1,
+    fontWeight: '700',
+    maxWidth: '100%',
+    textAlign: 'right',
+  },
+  cardActions: {
+    flexWrap: 'wrap',
+    gap: 4,
+    justifyContent: 'flex-start',
+    paddingBottom: 4,
+    paddingHorizontal: 8,
+    paddingTop: 0,
+  },
+  actionButton: {
+    flexShrink: 1,
+    minHeight: 48,
+  },
+  actionContent: {
+    minHeight: 48,
   },
   loadingState: {
     alignItems: 'center',
@@ -343,7 +413,13 @@ const styles = StyleSheet.create({
     minHeight: 160,
   },
   fab: {
+    alignItems: 'center',
+    borderRadius: 28,
+    bottom: 16,
+    height: 56,
+    justifyContent: 'center',
     position: 'absolute',
     right: 24,
+    width: 56,
   },
 });

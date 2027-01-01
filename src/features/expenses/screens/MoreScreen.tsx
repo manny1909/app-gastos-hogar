@@ -62,7 +62,10 @@ export function MoreScreen({ navigation }: Props) {
           Configura cómo organizas y guardas tus gastos.
         </Text>
 
-        <Card mode="outlined" style={styles.card}>
+        <Card
+          mode="outlined"
+          style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
+        >
           <Card.Content style={styles.appearanceContent}>
             <View style={styles.appearanceText}>
               <Text variant="titleMedium">Tema de la aplicación</Text>
@@ -103,15 +106,22 @@ export function MoreScreen({ navigation }: Props) {
 
         <Card
           mode="outlined"
-          style={styles.card}
+          style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
           onPress={() => navigation.navigate('Categories')}
         >
           <Card.Content style={styles.row}>
-            <Icon
-              source="shape-outline"
-              size={26}
-              color={theme.colors.primary}
-            />
+            <View
+              style={[
+                styles.iconBadge,
+                { backgroundColor: theme.colors.primaryContainer },
+              ]}
+            >
+              <Icon
+                source="shape-outline"
+                size={22}
+                color={theme.colors.primary}
+              />
+            </View>
             <View style={styles.cardText}>
               <Text variant="titleMedium">Gestionar categorías</Text>
               <Text
@@ -131,15 +141,22 @@ export function MoreScreen({ navigation }: Props) {
 
         <Card
           mode="outlined"
-          style={styles.card}
+          style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
           onPress={() => navigation.navigate('Loans')}
         >
           <Card.Content style={styles.row}>
-            <Icon
-              source="hand-coin-outline"
-              size={26}
-              color={theme.colors.primary}
-            />
+            <View
+              style={[
+                styles.iconBadge,
+                { backgroundColor: theme.colors.primaryContainer },
+              ]}
+            >
+              <Icon
+                source="hand-coin-outline"
+                size={22}
+                color={theme.colors.primary}
+              />
+            </View>
             <View style={styles.cardText}>
               <Text variant="titleMedium">Préstamos</Text>
               <Text
@@ -159,15 +176,57 @@ export function MoreScreen({ navigation }: Props) {
 
         <Card
           mode="outlined"
-          style={styles.card}
+          style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
+          onPress={() => navigation.navigate('Savings')}
+        >
+          <Card.Content style={styles.row}>
+            <View
+              style={[
+                styles.iconBadge,
+                { backgroundColor: theme.colors.primaryContainer },
+              ]}
+            >
+              <Icon
+                source="piggy-bank-outline"
+                size={22}
+                color={theme.colors.primary}
+              />
+            </View>
+            <View style={styles.cardText}>
+              <Text variant="titleMedium">Ahorro</Text>
+              <Text
+                variant="bodySmall"
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                Registra aportes, retiros y revisa tu saldo disponible.
+              </Text>
+            </View>
+            <Icon
+              source="chevron-right"
+              size={24}
+              color={theme.colors.onSurfaceVariant}
+            />
+          </Card.Content>
+        </Card>
+
+        <Card
+          mode="outlined"
+          style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
           onPress={() => navigation.navigate('Export')}
         >
           <Card.Content style={styles.row}>
-            <Icon
-              source="file-export-outline"
-              size={26}
-              color={theme.colors.primary}
-            />
+            <View
+              style={[
+                styles.iconBadge,
+                { backgroundColor: theme.colors.primaryContainer },
+              ]}
+            >
+              <Icon
+                source="file-export-outline"
+                size={22}
+                color={theme.colors.primary}
+              />
+            </View>
             <View style={styles.cardText}>
               <Text variant="titleMedium">Exportar gastos</Text>
               <Text
@@ -201,23 +260,32 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   card: {
-    borderRadius: 12,
+    borderRadius: 16,
     marginTop: 8,
   },
   row: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
     gap: 16,
     minHeight: 72,
   },
+  iconBadge: {
+    alignItems: 'center',
+    borderRadius: 22,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
   cardText: {
     flex: 1,
     gap: 4,
+    minWidth: 0,
   },
   appearanceContent: {
     gap: 12,
   },
   appearanceText: {
     gap: 4,
+    minWidth: 0,
   },
 });

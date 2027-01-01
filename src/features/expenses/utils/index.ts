@@ -15,6 +15,7 @@ export {
 export type { AmountValidation } from './money';
 export { summarizeByCategory, UNCATEGORIZED_NAME } from './category';
 export type { CategorizedExpense, CategoryBreakdown } from './category';
+export { getCategoryIconName } from './categoryIcon';
 export {
   describeCategoryAttributes,
   getCategoryBehaviorLabel,
@@ -25,8 +26,33 @@ export {
 export {
   deriveExpenseClassification,
   deriveExpenseComparisonGroup,
+  isLoanExpenseBehavior,
+  isLoanIncomeBehavior,
+  isValidIncomeBehaviorCombination,
+  validateCategoryConfiguration,
+  validateCategoryForExpense,
+  validateCategoryForIncome,
+  validateSpecialLoanCategory,
+} from './categoryRules';
+export type {
+  CategoryRuleInput,
+  CategoryValidationOptions,
+  CategoryValidationResult,
 } from './categoryRules';
 export { expensesAndIncomesToCsv, expensesToCsv } from './export';
+export {
+  parseExpenseForm,
+  resolveExpenseClassificationState,
+} from './form';
+export type {
+  ExpenseClassificationState,
+  ExpenseFieldErrors,
+  ExpenseFormValues,
+  ExpenseSavePayload,
+  ExpenseSavePayloadResult,
+  LoanMadePayload,
+  LoanRepaymentPayload,
+} from './form';
 export {
   getExpenseClassificationLabel,
   summarizeByClassification,

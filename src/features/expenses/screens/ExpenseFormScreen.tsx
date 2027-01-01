@@ -23,9 +23,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
+import { OutlinedSelectorButton } from '@shared/components/OutlinedSelectorButton';
 import { StateCard } from '@features/expenses/components';
 import { useExpenseForm } from '@features/expenses/hooks';
-import { formatCurrency } from '@features/expenses/utils';
+import {
+  formatCurrency,
+  validateCategoryForExpense,
+} from '@features/expenses/utils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ExpenseForm'>;
 
@@ -57,7 +61,6 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
   const {
     categories,
     deleting,
-    effectiveClassification,
     error,
     expense,
     fieldErrors,
@@ -88,8 +91,19 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
     (category) => String(category.id) === values.categoryId,
   );
   const selectableCategories = categories.filter(
-    (category) => category.nature === 'expense' && category.active,
+    (category) =>
+      validateCategoryForExpense(category, { allowLoanFlow: true }).valid,
   );
+  const selectedCategoryValidation = selectedCategory
+    ? validateCategoryForExpense(selectedCategory, { allowLoanFlow: true })
+    : null;
+  const selectedCategoryError = selectedCategory
+    ? selectedCategoryValidation && !selectedCategoryValidation.valid
+      ? selectedCategoryValidation.error
+      : undefined
+    : values.categoryId
+      ? 'La categoría seleccionada ya no existe. Elige otra o créala en Categorías.'
+      : undefined;
   const selectedLoan = loanOptions.find(
     (loan) => String(loan.id) === values.loanId,
   );
@@ -177,7 +191,10 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <Card mode="outlined" style={styles.card}>
+        <Card
+          mode="outlined"
+          style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
+        >
           <Card.Content style={styles.content}>
             <TouchableOpacity
               testID="input-fecha"
@@ -221,19 +238,15 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               visible={categoryMenuVisible}
               onDismiss={() => setCategoryMenuVisible(false)}
               anchor={
-                <Button
-                  mode="outlined"
+                <OutlinedSelectorButton
                   icon="shape-outline"
+                  label={
+                    selectedCategory ? selectedCategory.name : 'Sin categoría'
+                  }
                   onPress={() => setCategoryMenuVisible(true)}
-                  disabled={selectableCategories.length === 0}
                   accessibilityLabel={`Categoría del gasto: ${selectedCategory?.name ?? 'Sin categoría'}`}
                   accessibilityHint="Abre la lista de categorías"
-                  contentStyle={styles.touchTarget}
-                >
-                  {selectedCategory
-                    ? selectedCategory.name
-                    : 'Sin categoría'}
-                </Button>
+                />
               }
             >
               <Menu.Item
@@ -256,8 +269,14 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                 />
               ))}
             </Menu>
+            {fieldErrors.categoryId || selectedCategoryError ? (
+              <HelperText type="error" visible style={styles.helperText}>
+                {fieldErrors.categoryId ?? selectedCategoryError}
+              </HelperText>
+            ) : null}
 
-            {selectedCategory?.nature === 'expense' && selectedCategory.systemKey === 'loan_made' && (
+            {selectedCategory?.nature === 'special' &&
+              selectedCategory.behavior === 'loan_lent' && (
               <>
                 <TextInput
                   testID="input-persona"
@@ -276,7 +295,8 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
               </>
             )}
 
-            {selectedCategory?.nature === 'expense' && selectedCategory.systemKey === 'loan_repayment' && (
+            {selectedCategory?.nature === 'special' &&
+              selectedCategory.behavior === 'loan_repayment' && (
               <>
                 <Menu
                   visible={loanMenuVisible}
@@ -383,6 +403,8 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                 mode="contained"
                 loading={saving}
                 disabled={saving || deleting}
+                style={styles.primaryButton}
+                contentStyle={styles.primaryButtonContent}
                 onPress={handleSave}
               >
                 {isEditing ? 'Actualizar gasto' : 'Guardar gasto'}
@@ -395,6 +417,8 @@ export function ExpenseFormScreen({ navigation, route }: Props) {
                   textColor={theme.colors.error}
                   loading={deleting}
                   disabled={saving || deleting}
+                  style={styles.secondaryButton}
+                  contentStyle={styles.secondaryButtonContent}
                   onPress={() => setDeleteDialogVisible(true)}
                 >
                   Eliminar gasto
@@ -474,7 +498,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   card: {
-    borderRadius: 8,
+    borderRadius: 16,
   },
   content: {
     gap: 4,
@@ -498,5 +522,17 @@ const styles = StyleSheet.create({
   actions: {
     gap: 12,
     marginTop: 8,
+  },
+  primaryButton: {
+    width: '100%',
+  },
+  primaryButtonContent: {
+    minHeight: 48,
+  },
+  secondaryButton: {
+    width: '100%',
+  },
+  secondaryButtonContent: {
+    minHeight: 48,
   },
 });

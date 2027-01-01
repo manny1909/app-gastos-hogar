@@ -32,7 +32,10 @@ export function ExportScreen() {
         <Text variant="headlineMedium" style={styles.title}>
           Exportar ingresos y gastos
         </Text>
-        <Card mode="outlined" style={styles.card}>
+        <Card
+          mode="outlined"
+          style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
+        >
           <Card.Content style={styles.cardContent}>
             <View
               style={[
@@ -70,6 +73,7 @@ export function ExportScreen() {
               disabled={exporting}
               onPress={() => void handleExport()}
               style={styles.button}
+              contentStyle={styles.buttonContent}
             >
               {exporting ? 'Preparando archivo...' : 'Exportar CSV'}
             </Button>
@@ -137,10 +141,16 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 8,
+    maxWidth: '100%',
+    width: '100%',
+  },
+  buttonContent: {
+    minHeight: 48,
   },
   progress: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
     justifyContent: 'center',
   },

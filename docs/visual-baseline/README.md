@@ -2,6 +2,29 @@
 
 Capturas de la aplicación observada en el emulador Android el **29 de diciembre de 2026**. Esta línea base contiene **46 screenshots PNG originales** organizados por área funcional.
 
+> **Nota de vigencia:** estas capturas corresponden a la versión anterior a la evolución visual y al histórico combinado del issue #35. La etiqueta visible **Inicio** ahora es **Gastos**, el **Histórico** mezcla gastos e ingresos, y cambiaron superficies, tarjetas, bordes y jerarquía visual. Se conservan como referencia histórica hasta regenerar las capturas en emulador o dispositivo.
+
+## Capturas de la evolución visual (#35)
+
+Capturas nuevas tomadas el **29 de diciembre de 2026** en el emulador Android con un build de depuración de esta implementación. Se crearon dos movimientos temporales de verificación (**Mercado semanal** por $45.000 y **Trabajo independiente** por $800.000); un tercer gasto temporal se eliminó desde el histórico para comprobar la acción.
+
+| Archivo | Estado |
+| --- | --- |
+| [01-gastos.png](evolution-35/01-gastos.png) | Pestaña **Gastos**, tema claro y resumen mensual. |
+| [02-historico-combinado.png](evolution-35/02-historico-combinado.png) | Histórico único con un gasto y un ingreso bajo **Hoy**; **Editar** y **Eliminar** visibles. |
+| [03-resumen.png](evolution-35/03-resumen.png) | Resumen con un título y un selector mensual de dos flechas; avance deshabilitado en el mes actual. |
+| [04-ingresos.png](evolution-35/04-ingresos.png) | Lista de ingresos con tarjeta de total y acciones visibles. |
+| [05-formulario-gasto.png](evolution-35/05-formulario-gasto.png) | Formulario de gasto con campos outlined y botón principal de ancho completo. |
+| [06-categorias.png](evolution-35/06-categorias.png) | Categorías con atributos reales, iconos y acciones visibles. |
+| [07-prestamos.png](evolution-35/07-prestamos.png) | Préstamos con búsqueda y filtros **Todos / Me deben / Debo**. |
+| [08-ahorro.png](evolution-35/08-ahorro.png) | Ahorro con **Aporte / Retiro / Resultado** y saldo. |
+| [09-exportar.png](evolution-35/09-exportar.png) | Exportación CSV local sin filtros añadidos. |
+| [10-mas.png](evolution-35/10-mas.png) | Más opciones, tema y accesos existentes. |
+| [11-historico-tema-oscuro.png](evolution-35/11-historico-tema-oscuro.png) | Histórico combinado en tema oscuro. |
+| [12-historico-escala-130.png](evolution-35/12-historico-escala-130.png) | Histórico en tema oscuro con escala de fuente 1.3. |
+
+Las capturas de la línea base original (46 imágenes) se mantienen para comparar la versión anterior. Las nuevas capturas no sustituyen todavía al conjunto completo de estados, formularios, validaciones y confirmaciones de esa línea base.
+
 ## Cómo se obtuvo
 
 - Las imágenes se capturaron directamente de la app en ejecución mediante `adb screencap`.
@@ -17,14 +40,14 @@ Capturas de la aplicación observada en el emulador Android el **29 de diciembre
 
 | Archivo | Estado |
 | --- | --- |
-| [01-home-list-top.png](expenses/01-home-list-top.png) | Inicio: gastos recientes |
-| [02-home-list-bottom.png](expenses/02-home-list-bottom.png) | Inicio: desplazamiento al final de la lista |
+| [01-home-list-top.png](expenses/01-home-list-top.png) | Inicio (hoy **Gastos**): gastos recientes |
+| [02-home-list-bottom.png](expenses/02-home-list-bottom.png) | Inicio (hoy **Gastos**): desplazamiento al final de la lista |
 | [03-new-expense-form.png](expenses/03-new-expense-form.png) | Formulario de gasto vacío |
 | [04-new-expense-category-menu.png](expenses/04-new-expense-category-menu.png) | Opciones del selector de categoría |
 | [05-new-expense-date-picker.png](expenses/05-new-expense-date-picker.png) | Selector nativo de fecha |
 | [06-new-expense-required-validation.png](expenses/06-new-expense-required-validation.png) | Validación del formulario vacío |
-| [07-history-list-top.png](expenses/07-history-list-top.png) | Histórico de gastos |
-| [08-history-list-scroll.png](expenses/08-history-list-scroll.png) | Histórico desplazado |
+| [07-history-list-top.png](expenses/07-history-list-top.png) | Histórico de gastos (hoy combinado con ingresos) |
+| [08-history-list-scroll.png](expenses/08-history-list-scroll.png) | Histórico desplazado (hoy combinado con ingresos) |
 | [09-history-no-results.png](expenses/09-history-no-results.png) | Búsqueda sin coincidencias |
 | [10-summary-december-top.png](expenses/10-summary-december-top.png) | Resumen de diciembre de 2026 |
 | [11-summary-december-flows.png](expenses/11-summary-december-flows.png) | Flujos informativos del mes |

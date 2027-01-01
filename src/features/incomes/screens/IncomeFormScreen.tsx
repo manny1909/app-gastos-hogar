@@ -23,8 +23,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { RootStackParamList } from '@app/navigation/AppNavigator';
+import { OutlinedSelectorButton } from '@shared/components/OutlinedSelectorButton';
 import { StateCard } from '@features/expenses/components';
-import { formatCurrency } from '@features/expenses/utils';
+import {
+  formatCurrency,
+  validateCategoryForIncome,
+} from '@features/expenses/utils';
 import { useIncomeForm } from '@features/incomes/hooks';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IncomeForm'>;
@@ -163,8 +167,19 @@ export function IncomeFormScreen({ navigation, route }: Props) {
   };
 
   const selectableCategories = categories.filter(
-    (category) => category.active,
+    (category) =>
+      validateCategoryForIncome(category, { allowLoanFlow: true }).valid,
   );
+  const selectedCategoryValidation = selectedCategory
+    ? validateCategoryForIncome(selectedCategory, { allowLoanFlow: true })
+    : null;
+  const selectedCategoryError = selectedCategory
+    ? selectedCategoryValidation && !selectedCategoryValidation.valid
+      ? selectedCategoryValidation.error
+      : undefined
+    : values.categoryId
+      ? 'La categoría seleccionada ya no existe. Elige otra o créala en Categorías.'
+      : undefined;
   const selectedLoan = loanOptions.find(
     (loan) => String(loan.id) === values.loanId,
   );
@@ -177,7 +192,10 @@ export function IncomeFormScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <Card mode="outlined" style={styles.card}>
+        <Card
+          mode="outlined"
+          style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
+        >
           <Card.Content style={styles.content}>
             <TouchableOpacity
               testID="input-fecha"
@@ -221,19 +239,18 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               visible={categoryMenuVisible}
               onDismiss={() => setCategoryMenuVisible(false)}
               anchor={
-                <Button
-                  mode="outlined"
+                <OutlinedSelectorButton
                   icon="shape-outline"
+                  label={
+                    selectedCategory?.name ?? 'Selecciona una categoría'
+                  }
                   onPress={() => setCategoryMenuVisible(true)}
                   disabled={selectableCategories.length === 0}
                   accessibilityLabel={`Categoría del ingreso: ${
                     selectedCategory?.name ?? 'Sin categoría'
                   }`}
                   accessibilityHint="Abre la lista de categorías de ingreso"
-                  contentStyle={styles.touchTarget}
-                >
-                  {selectedCategory?.name ?? 'Selecciona una categoría'}
-                </Button>
+                />
               }
             >
               {selectableCategories.map((category) => (
@@ -249,17 +266,24 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                 />
               ))}
             </Menu>
+            {fieldErrors.categoryId || selectedCategoryError ? (
+              <HelperText type="error" visible style={styles.helperText}>
+                {fieldErrors.categoryId ?? selectedCategoryError}
+              </HelperText>
+            ) : null}
             {selectableCategories.length === 0 ? (
               <Text
                 variant="bodySmall"
                 style={{ color: theme.colors.onSurfaceVariant }}
               >
-                No hay categorías de ingreso activas. Crea una en
-                Categorías para poder registrar ingresos.
+                No hay categorías de ingreso activas. Crea una en Categorías
+                para poder registrar ingresos.
               </Text>
             ) : null}
 
-            {values.categoryId && selectedCategory?.nature === 'income' && selectedCategory.systemKey === 'borrowed' && (
+            {values.categoryId &&
+              selectedCategory?.nature === 'special' &&
+              selectedCategory.behavior === 'loan_borrowed' && (
               <>
                 <TextInput
                   testID="input-persona"
@@ -278,7 +302,9 @@ export function IncomeFormScreen({ navigation, route }: Props) {
               </>
             )}
 
-            {values.categoryId && selectedCategory?.nature === 'income' && selectedCategory.systemKey === 'recovery' && (
+            {values.categoryId &&
+              selectedCategory?.nature === 'special' &&
+              selectedCategory.behavior === 'loan_recovery' && (
               <>
                 <Menu
                   visible={loanMenuVisible}
@@ -375,6 +401,8 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                 mode="contained"
                 loading={saving}
                 disabled={saving || deleting}
+                style={styles.primaryButton}
+                contentStyle={styles.primaryButtonContent}
                 onPress={handleSave}
               >
                 {isEditing ? 'Actualizar ingreso' : 'Guardar ingreso'}
@@ -387,6 +415,8 @@ export function IncomeFormScreen({ navigation, route }: Props) {
                   textColor={theme.colors.error}
                   loading={deleting}
                   disabled={saving || deleting}
+                  style={styles.secondaryButton}
+                  contentStyle={styles.secondaryButtonContent}
                   onPress={() => setDeleteDialogVisible(true)}
                 >
                   Eliminar ingreso
@@ -468,7 +498,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   card: {
-    borderRadius: 8,
+    borderRadius: 16,
   },
   content: {
     gap: 4,
@@ -492,5 +522,17 @@ const styles = StyleSheet.create({
   actions: {
     gap: 12,
     marginTop: 8,
+  },
+  primaryButton: {
+    width: '100%',
+  },
+  primaryButtonContent: {
+    minHeight: 48,
+  },
+  secondaryButton: {
+    width: '100%',
+  },
+  secondaryButtonContent: {
+    minHeight: 48,
   },
 });

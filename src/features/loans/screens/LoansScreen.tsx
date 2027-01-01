@@ -213,18 +213,25 @@ function LoanCard({
   return (
     <Card
       mode="outlined"
-      style={styles.card}
+      style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
       onPress={onPress}
       accessibilityLabel={`Préstamo con ${loan.person}. ${balanceLabel} ${formatCurrency(loan.balance)}. ${loan.active ? 'Activo' : 'Finalizado'}.`}
       accessibilityHint="Abre el detalle del préstamo y sus pagos"
     >
       <Card.Content style={styles.cardContent}>
         <View style={styles.cardHeader}>
-          <Icon
-            source={isLent ? 'hand-coin-outline' : 'cash-refund'}
-            size={26}
-            color={theme.colors.primary}
-          />
+          <View
+            style={[
+              styles.loanIcon,
+              { backgroundColor: theme.colors.primaryContainer },
+            ]}
+          >
+            <Icon
+              source={isLent ? 'hand-coin-outline' : 'cash-refund'}
+              size={24}
+              color={theme.colors.primary}
+            />
+          </View>
           <View style={styles.cardHeaderText}>
             <Text variant="titleMedium">{loan.person}</Text>
             <Text
@@ -301,7 +308,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
+    flexShrink: 1,
     fontWeight: '700',
+    minWidth: 0,
   },
   segmentedButtons: {
     marginTop: 4,
@@ -320,22 +329,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   card: {
-    borderRadius: 12,
+    borderRadius: 16,
   },
   cardContent: {
     gap: 10,
   },
   cardHeader: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
+  },
+  loanIcon: {
+    alignItems: 'center',
+    borderRadius: 22,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
   },
   cardHeaderText: {
     flex: 1,
     gap: 2,
+    minWidth: 0,
   },
   amounts: {
     gap: 2,
+    minWidth: 0,
   },
   balance: {
     fontWeight: '700',
@@ -344,6 +363,7 @@ const styles = StyleSheet.create({
   status: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
 });

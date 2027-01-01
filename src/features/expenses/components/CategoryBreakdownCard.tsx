@@ -49,7 +49,10 @@ export function CategoryBreakdownCard({
   }
 
   return (
-    <Card mode="outlined" style={styles.card}>
+    <Card
+      mode="outlined"
+      style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
+    >
       <Card.Content style={styles.content}>
         <Text variant="titleMedium">{title}</Text>
         {showDistributionBar ? (
@@ -84,18 +87,20 @@ export function CategoryBreakdownCard({
             />
             <View style={styles.name}>
               <View style={styles.labelRow}>
-                <Text variant="bodyMedium" numberOfLines={1}>
+                <Text variant="bodyMedium" style={styles.categoryName}>
                   {item.name}
                 </Text>
                 <Text
                   variant="bodySmall"
-                  style={{ color: theme.colors.onSurfaceVariant }}
+                  style={[styles.percentage, { color: theme.colors.onSurfaceVariant }]}
                 >
                   {formatPercentage(item.percentage)}
                 </Text>
               </View>
             </View>
-            <Text variant="bodyMedium">{formatCurrency(item.total)}</Text>
+            <Text variant="bodyMedium" style={styles.amount}>
+              {formatCurrency(item.total)}
+            </Text>
           </View>
         ))}
       </Card.Content>
@@ -120,16 +125,31 @@ const styles = StyleSheet.create({
     minWidth: 2,
   },
   row: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
     gap: 10,
   },
   name: {
     flex: 1,
+    minWidth: 0,
+  },
+  categoryName: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  percentage: {
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  amount: {
+    flexShrink: 1,
+    maxWidth: '100%',
+    textAlign: 'right',
   },
   labelRow: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     justifyContent: 'space-between',
   },

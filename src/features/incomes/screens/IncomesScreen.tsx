@@ -16,12 +16,13 @@ import {
   Text,
   useTheme,
 } from 'react-native-paper';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type {
   MainTabParamList,
   RootStackParamList,
 } from '@app/navigation/AppNavigator';
+import { OutlinedSelectorButton } from '@shared/components/OutlinedSelectorButton';
 import type { Income } from '@features/incomes/types';
 import { useIncomesList } from '@features/incomes/hooks';
 import { StateCard } from '@features/expenses/components';
@@ -29,6 +30,7 @@ import {
   currentMonthKey,
   formatCurrency,
   formatMonthName,
+  getCategoryIconName,
   shiftMonthKey,
 } from '@features/expenses/utils';
 import {
@@ -44,7 +46,6 @@ type Props = CompositeScreenProps<
 
 export function IncomesScreen({ navigation }: Props) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const [month, setMonth] = useState(currentMonthKey);
   const {
     deletingId,
@@ -70,6 +71,7 @@ export function IncomesScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView
+      edges={['top', 'left', 'right']}
       style={[styles.safeArea, { backgroundColor: theme.colors.background }]}
     >
       <FlatList
@@ -89,14 +91,12 @@ export function IncomesScreen({ navigation }: Props) {
               visible={monthMenuVisible}
               onDismiss={() => setMonthMenuVisible(false)}
               anchor={
-                <Button
-                  mode="outlined"
+                <OutlinedSelectorButton
                   icon="calendar-month-outline"
+                  label={formatMonthName(month)}
                   onPress={() => setMonthMenuVisible(true)}
                   accessibilityLabel={`Mes seleccionado: ${formatMonthName(month)}`}
-                >
-                  {formatMonthName(month)}
-                </Button>
+                />
               }
             >
               {monthOptions.map((option) => (
@@ -163,9 +163,27 @@ export function IncomesScreen({ navigation }: Props) {
           </View>
         }
         renderItem={({ item }) => (
-          <Card mode="outlined" style={styles.incomeCard}>
+          <Card
+            mode="outlined"
+            style={[
+              styles.incomeCard,
+              { borderColor: theme.colors.outlineVariant },
+            ]}
+          >
             <Card.Content style={styles.incomeContent}>
               <View style={styles.incomeHeader}>
+                <View
+                  style={[
+                    styles.incomeIcon,
+                    { backgroundColor: theme.colors.primaryContainer },
+                  ]}
+                >
+                  <Icon
+                    source={getCategoryIconName(item.categoryName, 'cash')}
+                    size={22}
+                    color={theme.colors.primary}
+                  />
+                </View>
                 <View style={styles.incomeText}>
                   <Text variant="titleMedium">{item.description}</Text>
                   <Text
@@ -184,14 +202,19 @@ export function IncomesScreen({ navigation }: Props) {
                     </Text>
                   ) : null}
                 </View>
-                <Text variant="titleMedium">{formatCurrency(item.amount)}</Text>
+                <Text variant="titleSmall" style={styles.amount}>
+                  {formatCurrency(item.amount)}
+                </Text>
               </View>
             </Card.Content>
-            <Card.Actions>
+            <Card.Actions style={styles.cardActions}>
               <Button
                 testID="btn-editar"
+                accessibilityLabel={`Editar ingreso: ${item.description}`}
                 icon="pencil-outline"
-                mode="outlined"
+                mode="text"
+                style={styles.actionButton}
+                contentStyle={styles.actionContent}
                 onPress={() =>
                   navigation.navigate('IncomeForm', { incomeId: item.id })
                 }
@@ -200,11 +223,14 @@ export function IncomesScreen({ navigation }: Props) {
               </Button>
               <Button
                 testID="btn-eliminar"
+                accessibilityLabel={`Eliminar ingreso: ${item.description}`}
                 icon="trash-can-outline"
-                mode="outlined"
+                mode="text"
                 textColor={theme.colors.error}
                 loading={deletingId === item.id}
                 disabled={deletingId === item.id}
+                style={styles.actionButton}
+                contentStyle={styles.actionContent}
                 onPress={() => setIncomeToDelete(item)}
               >
                 Eliminar
@@ -230,9 +256,14 @@ export function IncomesScreen({ navigation }: Props) {
 
       <FAB
         testID="fab-nuevo-ingreso"
+        accessibilityLabel="Nuevo ingreso"
         icon="plus"
-        label="Nuevo ingreso"
-        style={[styles.fab, { bottom: 80 + insets.bottom }]}
+        size="medium"
+        color={theme.colors.onPrimary}
+        style={[
+          styles.fab,
+          { backgroundColor: theme.colors.primary },
+        ]}
         onPress={() => navigation.navigate('IncomeForm')}
       />
 
@@ -285,7 +316,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 104,
+    paddingBottom: 112,
     gap: 14,
   },
   header: {
@@ -297,7 +328,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   title: {
+    flexShrink: 1,
     fontWeight: '700',
+    minWidth: 0,
   },
   summaryCard: {
     borderRadius: 16,
@@ -309,20 +342,50 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   incomeCard: {
-    borderRadius: 8,
+    borderRadius: 16,
   },
   incomeContent: {
-    paddingBottom: 8,
+    paddingBottom: 4,
   },
   incomeHeader: {
     alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     justifyContent: 'space-between',
+  },
+  incomeIcon: {
+    alignItems: 'center',
+    borderRadius: 22,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
   },
   incomeText: {
     flex: 1,
     gap: 2,
+    minWidth: 0,
+  },
+  amount: {
+    flexShrink: 1,
+    fontWeight: '700',
+    maxWidth: '100%',
+    textAlign: 'right',
+  },
+  cardActions: {
+    flexWrap: 'wrap',
+    gap: 4,
+    justifyContent: 'flex-start',
+    paddingBottom: 4,
+    paddingHorizontal: 8,
+    paddingTop: 0,
+  },
+  actionButton: {
+    flexShrink: 1,
+    minHeight: 48,
+  },
+  actionContent: {
+    minHeight: 48,
   },
   loadingState: {
     alignItems: 'center',
@@ -331,7 +394,13 @@ const styles = StyleSheet.create({
     minHeight: 160,
   },
   fab: {
+    alignItems: 'center',
+    borderRadius: 28,
+    bottom: 16,
+    height: 56,
+    justifyContent: 'center',
     position: 'absolute',
     right: 24,
+    width: 56,
   },
 });

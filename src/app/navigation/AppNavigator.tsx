@@ -58,9 +58,13 @@ export function AppNavigator() {
         initialRouteName="MainTabs"
         screenOptions={{
           contentStyle: { backgroundColor: theme.colors.background },
+          headerShadowVisible: false,
           headerStyle: { backgroundColor: theme.colors.surface },
           headerTintColor: theme.colors.onSurface,
-          headerTitleStyle: { fontWeight: '600' },
+          headerTitleStyle: {
+            color: theme.colors.onSurface,
+            fontWeight: '700',
+          },
         }}
       >
         <Stack.Screen

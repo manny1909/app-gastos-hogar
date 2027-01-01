@@ -32,25 +32,9 @@ import {
 } from '@features/expenses/types';
 import {
   describeCategoryAttributes,
+  getCategoryIconName,
   getCategoryNatureLabel,
 } from '@features/expenses/utils';
-
-const categoryIcons: Record<string, string> = {
-  Alimentación: 'silverware-fork-knife',
-  Vivienda: 'home-outline',
-  Transporte: 'bus',
-  Servicios: 'lightning-bolt-outline',
-  Salud: 'medical-bag',
-  Otros: 'dots-horizontal-circle-outline',
-  Salario: 'cash',
-  'Aporte familiar': 'account-group',
-  'Otros ingresos': 'cash-multiple',
-  'Otros aportes familiares': 'account-multiple-plus-outline',
-  'Préstamo realizado': 'hand-coin-outline',
-  'Préstamo recibido': 'cash-fast',
-  'Recuperación de préstamo': 'cash-refund',
-  'Devolución de préstamo': 'cash-minus',
-};
 
 type CategoryFormState = {
   name: string;
@@ -298,7 +282,14 @@ export function CategoriesScreen() {
               ].filter(Boolean);
 
               return (
-                <Card key={category.id} mode="outlined" style={styles.card}>
+                <Card
+                  key={category.id}
+                  mode="outlined"
+                  style={[
+                    styles.card,
+                    { borderColor: theme.colors.outlineVariant },
+                  ]}
+                >
                   <Card.Content style={styles.row}>
                     <View
                       style={[
@@ -307,14 +298,14 @@ export function CategoriesScreen() {
                       ]}
                     >
                       <Icon
-                        source={
-                          categoryIcons[category.name] ??
-                          (category.nature === 'income'
+                        source={getCategoryIconName(
+                          category.name,
+                          category.nature === 'income'
                             ? 'cash'
                             : isSpecial
                               ? 'hand-coin-outline'
-                              : 'tag-outline')
-                        }
+                              : 'tag-outline',
+                        )}
                         size={24}
                         color={theme.colors.primary}
                       />
@@ -663,11 +654,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    borderRadius: 12,
+    borderRadius: 16,
   },
   row: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     paddingHorizontal: 12,
   },
@@ -681,6 +673,7 @@ const styles = StyleSheet.create({
   categoryText: {
     flex: 1,
     gap: 2,
+    minWidth: 0,
   },
   loading: {
     alignItems: 'center',
@@ -715,5 +708,6 @@ const styles = StyleSheet.create({
   switchText: {
     flex: 1,
     gap: 2,
+    minWidth: 0,
   },
 });

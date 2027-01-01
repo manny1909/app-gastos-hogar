@@ -5,6 +5,11 @@ import type {
   HouseholdComparisonGroup,
   MonthlySummary,
 } from '@features/expenses/types';
+import {
+  deriveExpenseClassification,
+  deriveExpenseComparisonGroup,
+  validateCategoryForExpense,
+} from '@features/expenses/utils/categoryRules';
 
 type ExpenseRow = {
   id: number;
@@ -16,6 +21,7 @@ type ExpenseRow = {
   created_at: string;
   updated_at: string;
   category_name: string | null;
+  classification: string | null;
 };
 
 type CategorySnapshotRow = {
@@ -64,19 +70,17 @@ export const ExpenseRepository = {
           description,
           amount,
           category_id,
-          classification,
           comparison_group,
           created_at,
           updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+        VALUES (?, ?, ?, ?, ?, ?, ?);
       `,
       [
         input.date,
         input.description,
         input.amount,
         input.categoryId ?? null,
-        snapshot.classification,
         snapshot.comparisonGroup,
         now,
         now,
@@ -109,6 +113,7 @@ export const ExpenseRepository = {
           e.comparison_group,
           e.created_at,
           e.updated_at,
+          c.classification AS classification,
           c.name AS category_name
         FROM expenses e
         LEFT JOIN categories c ON c.id = e.category_id
@@ -143,7 +148,6 @@ export const ExpenseRepository = {
 
     const snapshot = await resolveUpdateSnapshot(
       database,
-      existing,
       input.categoryId ?? null,
       input.classification ?? null,
     );
@@ -192,6 +196,7 @@ export const ExpenseRepository = {
           e.comparison_group,
           e.created_at,
           e.updated_at,
+          c.classification AS classification,
           c.name AS category_name
         FROM expenses e
         LEFT JOIN categories c ON c.id = e.category_id
@@ -215,6 +220,7 @@ export const ExpenseRepository = {
           e.comparison_group,
           e.created_at,
           e.updated_at,
+          c.classification AS classification,
           c.name AS category_name
         FROM expenses e
         LEFT JOIN categories c ON c.id = e.category_id
@@ -267,7 +273,6 @@ async function ensureExpenseIsNotLoanLinked(id: number) {
 async function loadCategoryForMovement(
   database: Awaited<ReturnType<typeof getDatabase>>,
   categoryId: number,
-  options: { allowInactive?: boolean } = {},
 ): Promise<CategorySnapshotRow> {
   const category = await database.getFirstAsync<CategorySnapshotRow>(
     `
@@ -279,91 +284,80 @@ async function loadCategoryForMovement(
   );
 
   if (!category) {
-    throw new Error('La categoría seleccionada ya no existe.');
+    throw new Error(
+      'La categoría seleccionada ya no existe. Elige otra o créala en Categorías.',
+    );
   }
 
-  if (category.nature === 'income') {
-    throw new Error('La categoría seleccionada no es de gasto.');
-  }
+  const validation = validateCategoryForExpense(
+    {
+      nature: category.nature,
+      classification: category.classification,
+      comparisonGroup: category.comparison_group,
+      active: category.active == null ? null : Boolean(category.active),
+    },
+    { requireActive: true },
+  );
 
-  if (category.active === 0 && !options.allowInactive) {
-    throw new Error('La categoría seleccionada no está disponible.');
+  if (!validation.valid) {
+    throw new Error(validation.error);
   }
 
   return category;
+}
+
+function resolveCategoryDerivation(category: CategorySnapshotRow): {
+  classification: ExpenseClassification;
+  comparisonGroup: HouseholdComparisonGroup | null;
+} {
+  const categoryForDerivation = {
+    nature: 'expense' as const,
+    classification: mapClassification(category.classification),
+    comparisonGroup: mapComparisonGroup(category.comparison_group),
+  };
+  const classification = deriveExpenseClassification(categoryForDerivation);
+
+  if (!classification) {
+    throw new Error(
+      'La categoría de gasto no tiene una clasificación válida. Corrígela en Categorías.',
+    );
+  }
+
+  return {
+    classification,
+    comparisonGroup:
+      deriveExpenseComparisonGroup(categoryForDerivation) ?? null,
+  };
 }
 
 function resolveCreateSnapshot(
   category: CategorySnapshotRow | null,
   inputClassification: ExpenseClassification | null | undefined,
 ): {
-  classification: ExpenseClassification;
+  classification: ExpenseClassification | undefined;
   comparisonGroup: HouseholdComparisonGroup | null;
 } {
-  let classification = normalizeOptionalClassification(inputClassification);
-
-  if (category?.nature === 'expense') {
-    classification =
-      mapClassification(category.classification) ?? classification;
-  }
-
-  if (!classification) {
-    throw new Error('Selecciona si el gasto es Personal o Del hogar.');
+  if (category) {
+    return resolveCategoryDerivation(category);
   }
 
   return {
-    classification,
-    comparisonGroup:
-      category?.nature === 'expense'
-        ? (mapComparisonGroup(category.comparison_group) ?? null)
-        : null,
+    classification: normalizeOptionalClassification(inputClassification) ?? undefined,
+    comparisonGroup: null,
   };
 }
 
 async function resolveUpdateSnapshot(
   database: Awaited<ReturnType<typeof getDatabase>>,
-  existing: {
-    category_id: number | null;
-    comparison_group: string | null;
-  },
   newCategoryId: number | null,
   inputClassification: ExpenseClassification | null,
 ): Promise<{
   classification: ExpenseClassification | null;
   comparisonGroup: HouseholdComparisonGroup | null;
 }> {
-  const oldCategoryId = existing.category_id ?? null;
-
-  if (newCategoryId === oldCategoryId && newCategoryId != null) {
-    const category = await loadCategoryForMovement(database, newCategoryId, {
-      allowInactive: true,
-    });
-    const preserveSnapshot = category.nature === 'expense';
-    const classification = preserveSnapshot
-      ? (mapClassification(category.classification) ??
-          normalizeOptionalClassification(inputClassification) ??
-          null)
-      : normalizeOptionalClassification(inputClassification);
-    const comparisonGroup =
-      mapComparisonGroup(existing.comparison_group) ?? null;
-
-    return { classification, comparisonGroup };
-  }
-
   if (newCategoryId != null) {
     const category = await loadCategoryForMovement(database, newCategoryId);
-    const classification =
-      category.nature === 'expense'
-        ? ((mapClassification(category.classification) ??
-            normalizeOptionalClassification(inputClassification)) ??
-          null)
-        : normalizeOptionalClassification(inputClassification);
-    const comparisonGroup =
-      category.nature === 'expense'
-        ? (mapComparisonGroup(category.comparison_group) ?? null)
-        : null;
-
-    return { classification, comparisonGroup };
+    return resolveCategoryDerivation(category);
   }
 
   return {
@@ -393,7 +387,7 @@ function mapExpenseRow(row: ExpenseRow): Expense {
     description: row.description,
     amount: row.amount,
     categoryId: row.category_id ?? undefined,
-    classification: undefined, // Ya no existe en la base de datos
+    classification: mapClassification(row.classification),
     comparisonGroup: mapComparisonGroup(row.comparison_group),
     createdAt: row.created_at,
     updatedAt: row.updated_at,

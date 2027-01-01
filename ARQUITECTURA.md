@@ -82,6 +82,17 @@ Responsable de la infraestructura de persistencia:
 - Migraciones.
 - Utilidades de persistencia.
 
+### Histórico combinado
+
+La funcionalidad `features/history` es responsable de presentar gastos e ingresos en una única lista cronológica.
+
+- `types` define el tipo discriminado `HistoryMovement` con `kind: 'expense' | 'income'`.
+- `useMovementHistory` consulta en paralelo `ExpenseRepository.findAll()` e `IncomeRepository.findAll()`; si una consulta falla, descarta el resultado parcial y expone un único error con reintento.
+- `utils` concentra la lógica pura de mezcla, orden determinista, agrupación por fecha, búsqueda y formato de signos y etiquetas.
+- `HistoryScreen` consume el hook y la lógica pura, usa `SectionList` y abre `ExpenseForm` o `IncomeForm` según el tipo. No accede directamente a SQLite.
+
+La navegación conserva la ruta interna `History`; el histórico no incluye movimientos de ahorro ni crea filas especiales para préstamos.
+
 ## 3. Dependencias y comunicación
 
 Respetar los límites entre responsabilidades.
@@ -131,7 +142,7 @@ La lógica de negocio no debe depender directamente de la disponibilidad de serv
 - La migración SQLite versión 10 agrega atributos a `categories` (naturaleza, clasificación, origen de ingreso, comportamiento, grupo de comparación, categoría de sistema y actividad). Las categorías de ingreso y las cuatro categorías especiales de préstamo se crean como categorías de sistema.
 - Los gastos y los ingresos guardan una instantánea de los atributos de su categoría usados en cálculos y exportación. Cambiar los atributos de una categoría solo afecta a los movimientos nuevos; los movimientos existentes conservan su instantánea. Los gastos históricos sin clasificar permanecen sin clasificar.
 - Las columnas antiguas (`expenses.classification`, `incomes.category`, `incomes.origin`) se conservan como instantánea y compatibilidad durante esta etapa.
-- El modelo estructurado de préstamos (`loans` y `loan_payments`) sigue siendo la fuente de verdad de saldos y vínculos. Las categorías especiales de préstamo se asignan automáticamente a los movimientos vinculados y no se ofrecen en los selectores normales.
+- El modelo estructurado de préstamos (`loans` y `loan_payments`) sigue siendo la fuente de verdad de saldos y vínculos. Las categorías especiales de préstamo se asignan automáticamente a los movimientos vinculados y se ofrecen en el selector del formulario que corresponde a su flujo (gastos: préstamo realizado y devolución; ingresos: préstamo recibido y recuperación).
 - `CategoryRepository` valida los atributos y protege las categorías de sistema, las especiales y las que tienen movimientos. `ExpenseRepository` e `IncomeRepository` derivan las instantáneas al crear o cambiar de categoría y rechazan la edición o eliminación directa de movimientos vinculados a préstamos. `LoanRepository` conserva la atomicidad de las operaciones y asigna la categoría especial correspondiente.
 - Las reglas puras de derivación y etiquetas viven en utilidades de las funcionalidades (`categoryRules`, `category`, `labels`, `household`, `summary`); las pantallas y hooks las consumen sin acceder directamente a SQLite.
 

@@ -420,7 +420,13 @@ export function SavingsScreen({ route }: Props) {
             ) : null}
 
             {mode !== 'monthly_result' ? (
-              <Card mode="outlined" style={styles.formCard}>
+              <Card
+                mode="outlined"
+                style={[
+                  styles.formCard,
+                  { borderColor: theme.colors.outlineVariant },
+                ]}
+              >
                 <Card.Content style={styles.cardContent}>
                   <TextInput
                     testID="input-ahorro-monto"
@@ -480,7 +486,13 @@ export function SavingsScreen({ route }: Props) {
                 </Card.Content>
               </Card>
             ) : (
-              <Card mode="outlined" style={styles.formCard}>
+              <Card
+                mode="outlined"
+                style={[
+                  styles.formCard,
+                  { borderColor: theme.colors.outlineVariant },
+                ]}
+              >
                 <Card.Content style={styles.cardContent}>
                   <Text variant="bodyMedium">
                     Incorpora una parte del resultado familiar de{' '}
@@ -741,7 +753,10 @@ function MovementCard({
           : 'Ajuste';
 
   return (
-    <Card mode="outlined" style={styles.movementCard}>
+    <Card
+      mode="outlined"
+      style={[styles.movementCard, { borderColor: theme.colors.outlineVariant }]}
+    >
       <Card.Content style={styles.movementContent}>
         <View style={styles.movementRow}>
           <View style={styles.movementText}>
@@ -760,13 +775,16 @@ function MovementCard({
           <Text
             accessibilityLabel={`${movement.effect > 0 ? 'Suma' : 'Resta'} ${formatCurrency(movement.amount)}`}
             variant="titleMedium"
-            style={{
-              color:
-                movement.effect > 0
-                  ? theme.colors.primary
-                  : theme.colors.error,
-              fontWeight: '700',
-            }}
+            style={[
+              styles.movementAmount,
+              {
+                color:
+                  movement.effect > 0
+                    ? theme.colors.primary
+                    : theme.colors.error,
+                fontWeight: '700',
+              },
+            ]}
           >
             {movement.effect > 0 ? '+' : '–'}
             {formatCurrency(movement.amount)}
@@ -806,7 +824,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
+    flexShrink: 1,
     fontWeight: '700',
+    minWidth: 0,
   },
   balanceCard: {
     borderRadius: 16,
@@ -821,13 +841,14 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   formCard: {
-    borderRadius: 12,
+    borderRadius: 16,
   },
   cardContent: {
     gap: 8,
   },
   button: {
     marginTop: 4,
+    width: '100%',
   },
   touchTarget: {
     minHeight: 48,
@@ -850,7 +871,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   movementCard: {
-    borderRadius: 12,
+    borderRadius: 16,
   },
   movementContent: {
     gap: 8,
@@ -858,11 +879,18 @@ const styles = StyleSheet.create({
   movementRow: {
     alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
   },
   movementText: {
     flex: 1,
     gap: 2,
+    minWidth: 0,
+  },
+  movementAmount: {
+    flexShrink: 1,
+    maxWidth: '100%',
+    textAlign: 'right',
   },
   dialogInput: {
     marginTop: 8,

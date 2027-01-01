@@ -1,5 +1,6 @@
 import type { Category } from '@features/expenses/types';
 import { parseAmountInput, parseExpenseDate } from '@features/expenses/utils';
+import { validateCategoryForIncome } from '@features/expenses/utils/categoryRules';
 
 export type IncomeRegistro = 'normal' | 'recovery' | 'borrowed';
 
@@ -91,7 +92,7 @@ export function parseIncomeForm(
   payload: IncomeFormPayloadResult | null;
 } {
   const errors: IncomeFieldErrors = {};
-  const tipoDeRegistro = values.tipoDeRegistro ?? 'normal';
+  const requestedRegistro = values.tipoDeRegistro ?? 'normal';
   const dateResult = parseExpenseDate(values.date);
   const amountResult = parseAmountInput(values.amount, preservedAmount);
   const description = values.description.trim();
@@ -101,7 +102,17 @@ export function parseIncomeForm(
     (category) => category.id === categoryId,
   );
 
-  if (!INCOME_REGISTROS.includes(tipoDeRegistro)) {
+  let tipoDeRegistro: IncomeRegistro = requestedRegistro;
+
+  if (selectedCategory?.nature === 'special') {
+    if (selectedCategory.behavior === 'loan_borrowed') {
+      tipoDeRegistro = 'borrowed';
+    } else if (selectedCategory.behavior === 'loan_recovery') {
+      tipoDeRegistro = 'recovery';
+    }
+  }
+
+  if (!INCOME_REGISTROS.includes(requestedRegistro)) {
     errors.tipoDeRegistro = 'Selecciona un tipo de registro válido.';
   }
 
@@ -113,19 +124,19 @@ export function parseIncomeForm(
     errors.amount = amountResult.error;
   }
 
-  if (tipoDeRegistro === 'normal') {
-    if (
-      categoryId == null ||
-      (context.categories &&
-        (!selectedCategory || selectedCategory.nature !== 'income'))
-    ) {
-      errors.categoryId = 'Selecciona una categoría de ingreso.';
-    } else if (
-      !isEditing &&
-      selectedCategory &&
-      selectedCategory.active === false
-    ) {
-      errors.categoryId = 'La categoría seleccionada no está disponible.';
+  if (categoryId == null) {
+    errors.categoryId = 'Selecciona una categoría de ingreso.';
+  } else if (context.categories) {
+    const validation = validateCategoryForIncome(selectedCategory, {
+      requireActive: true,
+      allowLoanFlow: true,
+    });
+
+    if (!validation.valid) {
+      errors.categoryId = validation.error;
+    } else if (isEditing && selectedCategory?.nature === 'special') {
+      errors.categoryId =
+        'Los movimientos de préstamo se administran desde la sección Préstamos.';
     }
   }
 
